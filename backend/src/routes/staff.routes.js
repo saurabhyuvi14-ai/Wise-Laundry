@@ -24,4 +24,8 @@ router.post('/orders/:id/rider', staff, staffController.assignRider)
 router.get('/team', requireRole('ADMIN'), staffController.listTeam)
 router.post('/team', requireRole('ADMIN'), staffController.setRole)
 
+router.get('/services', requireRole('ADMIN'), staffController.listServices)
+router.post('/services', requireRole('ADMIN'), staffController.createService)
+router.patch('/services/:id', requireRole('ADMIN'), staffController.updateService)
+
 export default router

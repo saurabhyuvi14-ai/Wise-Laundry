@@ -8,11 +8,14 @@ const serviceSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
+    // A short label for the service. The defaults are WASH_FOLD / WASH_IRON / IRON_ONLY;
+    // admins can add more. It's only an identifier — no business logic switches on it.
     code: {
       type: String,
       required: true,
       unique: true,
-      enum: ['WASH_FOLD', 'WASH_IRON', 'IRON_ONLY'],
+      uppercase: true,
+      trim: true,
     },
     name: {
       type: String,

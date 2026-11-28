@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, MapPin, UserRound, Plus, LogOut, Scale, LifeBuoy, ClipboardList, Users, Gauge } from 'lucide-react'
+import { LayoutDashboard, Package, MapPin, UserRound, Plus, LogOut, Scale, LifeBuoy, ClipboardList, Users, Gauge, Tags } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Logo } from './Navbar'
 import { useAuth } from '../../features/auth/hooks/useAuth'
@@ -24,6 +24,7 @@ export function activeNavItem(pathname) {
   if (pathname === '/customer' || pathname === '/customer/') return '/customer'
   if (pathname.startsWith('/staff/dashboard')) return '/staff/dashboard'
   if (pathname.startsWith('/staff/bill')) return '/staff/bill'
+  if (pathname.startsWith('/staff/services')) return '/staff/services'
   if (pathname.startsWith('/staff/team')) return '/staff/team'
   if (pathname === '/staff' || pathname === '/staff/') return '/staff'
   return null
@@ -38,7 +39,10 @@ export function navFor(role) {
     { to: '/staff/dashboard', label: 'Overview', icon: Gauge },
     { to: '/staff', label: 'Work list', icon: ClipboardList },
     { to: '/staff/bill', label: 'Weigh & bill', icon: Scale },
-    ...(role === 'ADMIN' ? [{ to: '/staff/team', label: 'Team', icon: Users }] : []),
+    ...(role === 'ADMIN' ? [
+      { to: '/staff/services', label: 'Services', icon: Tags },
+      { to: '/staff/team', label: 'Team', icon: Users },
+    ] : []),
   ]
 }
 

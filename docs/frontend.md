@@ -5,6 +5,18 @@
 
 ---
 
+## 29 Nov 2026 — Admin price / service editor
+
+**Branch:** `feature/service-editor`
+
+- New admin-only **Services** screen (`/staff/services`, sidebar, ADMIN only): change a service's **price, name, description and turnaround**, **hide/show** it, or **add a new service** — all without a redeploy.
+- Prices are entered in **₹** and stored as paise. Changes apply to **new** bookings immediately; orders already placed keep the price snapshotted on them, so nothing in-flight shifts.
+- **Backend:** `Service.code` enum relaxed to a free uppercase string (it's only a label — no logic keys off it), so new services can be added. `catalog.service.js` gains `listAllServices` / `createService` / `updateService`; admin routes `GET/POST /staff/services` and `PATCH /staff/services/:id` (ADMIN). A new service gets a generated `serviceId`/`code` from its name and a standard stage flow.
+- **Frontend:** `ManageServicesPage.jsx`, `staffServices` / `staffCreateService` / `staffUpdateService` in api-client, route + admin "Services" nav link (Tags icon).
+- Tests: `tests/services-admin.test.js` (list all incl. hidden, edit price reaches public catalogue, hide removes from customers, add new service, duplicate name + sub-₹1 rejected, admin-only gating).
+
+---
+
 ## 28 Nov 2026 — Admin / staff Overview dashboard
 
 **Branch:** `feature/admin-dashboard`

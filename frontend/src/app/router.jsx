@@ -55,6 +55,7 @@ const routes = [
       { index: true, element: page(() => import('../pages/StaffWorkPage')) },
       { path: 'dashboard', element: page(() => import('../pages/StaffDashboardPage')) },
       { path: 'bill', element: page(() => import('../pages/StaffBillingPage')) },
+      { path: 'services', element: page(() => import('../pages/ManageServicesPage')) },
       { path: 'team', element: page(() => import('../pages/TeamPage')) },
     ],
   },

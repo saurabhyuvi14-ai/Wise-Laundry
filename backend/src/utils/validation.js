@@ -170,6 +170,23 @@ export const verifyEmailCodeSchema = z.object({
   phone: z.string().trim().regex(phoneRegex, 'Enter a valid 10-digit mobile number').optional(),
 })
 
+// Admin: add / edit a service. Prices are in paise (₹1 = 100).
+export const createServiceSchema = z.object({
+  name: z.string().trim().min(2, 'Enter a service name').max(60),
+  description: z.string().trim().min(5, 'Enter a short description').max(200),
+  pricingUnit: z.enum(['KG', 'PIECE']),
+  unitPricePaise: z.coerce.number().int('Price must be a whole number of paise').min(100, 'Price must be at least ₹1').max(10_000_000),
+  turnaroundHours: z.coerce.number().int().min(1).max(336),
+})
+
+export const updateServiceSchema = z.object({
+  name: z.string().trim().min(2, 'Enter a service name').max(60).optional(),
+  description: z.string().trim().min(5, 'Enter a short description').max(200).optional(),
+  unitPricePaise: z.coerce.number().int().min(100, 'Price must be at least ₹1').max(10_000_000).optional(),
+  turnaroundHours: z.coerce.number().int().min(1).max(336).optional(),
+  active: z.boolean().optional(),
+}).refine((d) => Object.keys(d).length > 0, { message: 'Nothing to change.' })
+
 /**
  * Validates data against a Zod schema and throws a structured ApiError on failure.
  */
