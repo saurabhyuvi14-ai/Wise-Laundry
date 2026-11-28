@@ -5,6 +5,18 @@
 
 ---
 
+## 29 Nov 2026 — PDF invoice download
+
+**Branch:** `feature/pdf-invoice`
+
+- On the bill screen (`/customer/orders/:id/bill`), a new **Download invoice** button saves a real one-page **PDF** of the order's bill (brand header, billed-to, itemised lines, total, and payment status). The old "Print / Save as PDF" stays as a secondary option.
+- **Backend:** `GET /orders/:id/invoice` (owner-only; 409 until the order is billed) streams the PDF via `invoice.service.js` using **pdfkit**. Two tiny subset DejaVu fonts (`backend/src/assets/fonts/`, ~12 KB each) are bundled so the **₹** glyph renders — pdfkit's built-in fonts can't. Fonts are read via `new URL(..., import.meta.url)` so they ship with the serverless build.
+- **Frontend:** `downloadInvoice()` in api-client fetches the PDF as a blob and saves it (with a toast on failure); button added to `OrderBillPage.jsx`.
+- **Dependency:** `pdfkit` (backend) — run `npm install` in `backend/`.
+- Tests: `tests/invoice.test.js` (billed order returns a `%PDF`, 409 before billing, another customer gets 403).
+
+---
+
 ## 29 Nov 2026 — Admin price / service editor
 
 **Branch:** `feature/service-editor`

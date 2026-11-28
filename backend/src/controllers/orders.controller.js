@@ -1,7 +1,22 @@
 import * as bookingService from '../services/booking.service.js'
 import * as trackingService from '../services/tracking.service.js'
 import * as paymentService from '../services/payment.service.js'
+import { buildInvoicePdf } from '../services/invoice.service.js'
+import { ApiError } from '../utils/errors.js'
 import { createOrderSchema, listOrdersQuerySchema, cancelOrderSchema, rescheduleOrderSchema, feedbackSchema, expressSwitchSchema, payNowSchema, validate } from '../utils/validation.js'
+
+export async function downloadInvoice(req, res, next) {
+  try {
+    const order = await bookingService.getOrderById(req.user._id, req.params.id)
+    if (!order.bill) throw new ApiError(409, 'NO_BILL', "This invoice isn't ready yet — it appears once we weigh and bill your order.")
+    const pdf = await buildInvoicePdf(order)
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${order.reference}.pdf"`)
+    return res.send(pdf)
+  } catch (err) {
+    next(err)
+  }
+}
 
 export async function createOrder(req, res, next) {
   try {

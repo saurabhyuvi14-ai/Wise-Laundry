@@ -115,6 +115,25 @@ export const laundryApi = {
 
 export const api = laundryApi
 
+/** Fetch an order's PDF invoice and save it to the device. Throws ApiError on failure. */
+export async function downloadInvoice(id, reference) {
+  const res = await fetch(`${BASE_URL}/orders/${encodeURIComponent(id)}/invoice`, { credentials: 'include' })
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null)
+    const e = payload?.error ?? {}
+    throw new ApiError(res.status, e.code ?? 'UNKNOWN', e.message ?? 'Could not download the invoice.', e.fields)
+  }
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `invoice-${reference || id}.pdf`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+
 /** Small data hook: { data, meta, error, loading, reload } for any api.* call. */
 export function useApi(fetcher, deps = []) {
   const [state, setState] = useState({ data: null, meta: null, error: null, loading: true })
