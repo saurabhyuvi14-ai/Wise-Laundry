@@ -15,6 +15,8 @@ const envSchema = z.object({
   ENCRYPTION_KEY: z.string().min(32, 'ENCRYPTION_KEY must be at least 32 characters long for AES-256-GCM.'),
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters long for session token security.'),
   ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
+  // Public website URL, used to build links inside emails (e.g. the password reset link).
+  APP_URL: z.string().trim().default('http://localhost:5173'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000), // 15 mins
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(600),
   AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(20),

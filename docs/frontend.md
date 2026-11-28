@@ -5,6 +5,19 @@
 
 ---
 
+## 29 Nov 2026 — Forgot / reset password
+
+**Branch:** `feature/forgot-password`
+
+- **"Forgot password?"** link on the password login form → **Forgot password** page (enter email) → emails a reset link → **Reset password** page (`/reset-password?token=…`) to set a new one. Both pages live under the auth layout.
+- The reset email is now actually **sent** (it wasn't before — the token was generated but went nowhere). Uses the email service; the link is valid for 1 hour.
+- Only accounts that **have a password** get a reset link — Google and email-code accounts have none, so nothing is sent (and the response never reveals whether an email exists).
+- **Backend:** `forgotPassword` now emails the link (`resetPasswordEmail` template + `emailPasswordReset`), guarded by `user.passwordHash`. New `APP_URL` env builds the link (set it to the live domain in production). Reset still revokes all sessions.
+- **Frontend:** `ForgotPasswordPage.jsx`, `ResetPasswordPage.jsx`, `forgotPassword` / `resetPassword` in api-client, routes, and the login-form link.
+- Tests: `tests/forgot-password.test.js` (email sent + link resets password + old password stops working; passwordless account and unknown email get nothing; bad token rejected).
+
+---
+
 ## 29 Nov 2026 — PDF invoice download
 
 **Branch:** `feature/pdf-invoice`

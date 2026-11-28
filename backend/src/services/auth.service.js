@@ -1,11 +1,12 @@
 import crypto from 'node:crypto'
+import { config } from '../config/env.js'
 import { User } from '../models/User.js'
 import { Session } from '../models/Session.js'
 import { EmailLoginCode } from '../models/EmailLoginCode.js'
 import { ApiError } from '../utils/errors.js'
 import { generateSecureToken, hashToken } from '../utils/crypto.js'
 import { verifyGoogleCredential } from './google.service.js'
-import { sendEmail, loginCodeEmail } from './email.service.js'
+import { sendEmail, loginCodeEmail, emailPasswordReset } from './email.service.js'
 
 const CODE_TTL_MS = 10 * 60 * 1000 // a code is good for 10 minutes
 const RESEND_COOLDOWN_MS = 45 * 1000 // wait 45s between code requests
@@ -201,11 +202,14 @@ export async function forgotPassword(email) {
   const user = await User.findOne({ email })
   let resetToken = null
 
-  if (user) {
+  // Only accounts with a password can reset one; Google / email-code accounts have none.
+  if (user && user.passwordHash) {
     resetToken = generateSecureToken(24)
     user.passwordResetToken = hashToken(resetToken)
     user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
     await user.save()
+    const resetUrl = `${config.APP_URL.replace(/\/$/, '')}/reset-password?token=${resetToken}`
+    emailPasswordReset(user.email, resetUrl) // fire-and-forget
   }
 
   return { resetToken }

@@ -86,6 +86,19 @@ export function loginCodeEmail(code) {
   }
 }
 
+/** Password reset link (valid for 1 hour). */
+export function resetPasswordEmail(resetUrl) {
+  return {
+    subject: 'Reset your Wise Laundry password',
+    html: shell('Reset your password', `
+      <p style="margin:0 0 16px">We got a request to reset your password. Tap the button below to set a new one. This link works for 1 hour.</p>
+      <div style="text-align:center;margin:20px 0">
+        <a href="${resetUrl}" style="display:inline-block;background:${BRAND};color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:12px">Reset password</a>
+      </div>
+      <p style="margin:0;color:#64748b;font-size:13px">If you didn't ask for this, you can safely ignore this email — your password stays the same.</p>`),
+  }
+}
+
 export function bookingEmail(order) {
   const svc = order.items?.[0]?.serviceName || 'Laundry'
   return {
@@ -115,3 +128,5 @@ async function emailCustomer(userId, build) {
 /** Fire-and-forget order emails (never block the request). */
 export const emailOrderBooked = (order) => emailCustomer(order.userId, bookingEmail(order)).catch(() => {})
 export const emailOrderDelivered = (order) => emailCustomer(order.userId, deliveredEmail(order)).catch(() => {})
+/** Fire-and-forget password reset email. */
+export const emailPasswordReset = (to, resetUrl) => sendEmail({ to, ...resetPasswordEmail(resetUrl) }).catch(() => {})

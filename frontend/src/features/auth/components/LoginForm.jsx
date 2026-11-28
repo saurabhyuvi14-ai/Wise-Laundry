@@ -45,6 +45,9 @@ export function EmailLoginForm() {
       {formError && <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{formError}</p>}
       <Input label="Email" type="email" autoComplete="email" value={values.email} onChange={set('email')} error={errors.email} placeholder="you@example.com" />
       <PasswordInput label="Password" autoComplete="current-password" value={values.password} onChange={set('password')} error={errors.password} />
+      <div className="-mt-1 flex justify-end">
+        <Link to="/forgot-password" className="text-sm font-semibold text-brand-700 hover:underline">Forgot password?</Link>
+      </div>
       <Button type="submit" size="lg" className="w-full" loading={pending}>Log in</Button>
     </form>
   )
