@@ -1,31 +1,86 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { LifeBuoy, ClipboardList } from 'lucide-react'
-import { customerNav, activeNavItem, BOOK_PATH, BookIcon } from './CustomerSidebar'
+import { Menu, X } from 'lucide-react'
+import { customerNav, activeNavItem, BOOK_PATH, BookIcon, SidebarMenu } from './CustomerSidebar'
 import { Logo } from './Navbar'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { cn } from '../../utils/cn'
 import { NotificationBell } from '../../features/notifications/components/NotificationBell'
 
+/**
+ * Phone slide-out menu: the same options as the desktop sidebar, sliding in from the right.
+ * Native <dialog> gives focus trapping, Esc to close and a backdrop for free.
+ */
+function MenuDrawer({ open, onClose }) {
+  const ref = useRef(null)
+  const [closing, setClosing] = useState(false)
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) { setClosing(false); dialog.showModal() }
+    if (!open && dialog.open) setClosing(true) // play the slide-out, then close
+  }, [open])
+
+  // Close when the page changes (e.g. back button) or the screen grows to the desktop layout.
+  useEffect(() => { onClose() }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)')
+    const onChange = (e) => e.matches && onClose()
+    desktop.addEventListener('change', onChange)
+    return () => desktop.removeEventListener('change', onChange)
+  }, [onClose])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label="Menu"
+      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onClick={(e) => e.target === ref.current && onClose()}
+      onAnimationEnd={(e) => { if (closing && e.target === e.currentTarget) { ref.current?.close(); setClosing(false) } }}
+      className={cn(
+        'fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(84vw,20rem)] max-w-none border-l border-line bg-white p-0 text-navy-900 shadow-2xl',
+        'backdrop:bg-navy-950/40 backdrop:backdrop-blur-[2px] lg:hidden',
+        closing ? 'animate-drawer-out' : 'animate-drawer-in',
+      )}
+    >
+      <div className="flex h-full flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center justify-between">
+          <Logo to={user?.role === 'RIDER' ? '/staff' : '/customer'} className="px-3 [&_span]:text-[15px] [&_svg]:size-8" />
+          <button onClick={onClose} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-navy-700 hover:bg-canvas">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        <SidebarMenu onNavigate={onClose} className="overflow-y-auto" />
+      </div>
+    </dialog>
+  )
+}
+
 export function MobileTopBar() {
   const { user } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
   const isRider = user?.role === 'RIDER'
+  const closeMenu = useRef(() => setMenuOpen(false)).current
+
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:hidden">
       <Logo to={isRider ? '/staff' : '/customer'} className="[&_span]:text-[15px] [&_svg]:size-8" />
       <div className="flex items-center gap-1">
-        {['RIDER', 'STAFF', 'ADMIN'].includes(user?.role) && (
-          <Link to="/staff" aria-label="Staff work list" className="grid size-9 place-items-center rounded-full text-navy-700 hover:bg-canvas">
-            <ClipboardList className="size-5" aria-hidden />
-          </Link>
-        )}
         {!isRider && <NotificationBell />}
-        <Link to="/customer/help" aria-label="Help and support" className="grid size-9 place-items-center rounded-full text-navy-700 hover:bg-canvas">
-          <LifeBuoy className="size-5" aria-hidden />
-        </Link>
-        <Link to="/customer/profile" aria-label="Profile" className="grid size-9 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white">
-          {user?.fullName?.[0] ?? '?'}
-        </Link>
+        <button
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          aria-haspopup="dialog"
+          className="grid size-10 place-items-center rounded-full text-navy-900 hover:bg-canvas"
+        >
+          <Menu className="size-6" aria-hidden />
+        </button>
       </div>
+      <MenuDrawer open={menuOpen} onClose={closeMenu} />
     </header>
   )
 }
