@@ -24,6 +24,14 @@ function MenuDrawer({ open, onClose }) {
     if (!open && dialog.open) setClosing(true) // play the slide-out, then close
   }, [open])
 
+  // Safety net: if the slide-out's animationend never arrives (background tab, some
+  // browsers), close anyway so an invisible backdrop can't block the page.
+  useEffect(() => {
+    if (!closing) return
+    const t = setTimeout(() => { ref.current?.close(); setClosing(false) }, 350)
+    return () => clearTimeout(t)
+  }, [closing])
+
   // Close when the page changes (e.g. back button) or the screen grows to the desktop layout.
   useEffect(() => { onClose() }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -59,28 +67,42 @@ function MenuDrawer({ open, onClose }) {
   )
 }
 
+/**
+ * Phone top bar.
+ * Customers: Updates bell + profile circle (everything else is in the bottom tab bar).
+ * Riders, staff and admins: one ☰ button that slides in the full menu.
+ */
 export function MobileTopBar() {
   const { user } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const isRider = user?.role === 'RIDER'
+  const isTeam = ['RIDER', 'STAFF', 'ADMIN'].includes(user?.role)
   const closeMenu = useRef(() => setMenuOpen(false)).current
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:hidden">
       <Logo to={isRider ? '/staff' : '/customer'} className="[&_span]:text-[15px] [&_svg]:size-8" />
-      <div className="flex items-center gap-1">
-        {!isRider && <NotificationBell />}
-        <button
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-          aria-expanded={menuOpen}
-          aria-haspopup="dialog"
-          className="grid size-10 place-items-center rounded-full text-navy-900 hover:bg-canvas"
-        >
-          <Menu className="size-6" aria-hidden />
-        </button>
-      </div>
-      <MenuDrawer open={menuOpen} onClose={closeMenu} />
+      {isTeam ? (
+        <>
+          <button
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            className="grid size-10 place-items-center rounded-full text-navy-900 hover:bg-canvas"
+          >
+            <Menu className="size-6" aria-hidden />
+          </button>
+          <MenuDrawer open={menuOpen} onClose={closeMenu} />
+        </>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          <NotificationBell />
+          <Link to="/customer/profile" aria-label="Profile" className="grid size-9 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white">
+            {user?.fullName?.[0]?.toUpperCase() ?? '?'}
+          </Link>
+        </div>
+      )}
     </header>
   )
 }
