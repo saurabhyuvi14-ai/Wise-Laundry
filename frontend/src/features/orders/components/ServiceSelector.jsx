@@ -50,11 +50,7 @@ export function ServiceSelector({ services, loading, value, onChange, error }) {
           )
         })}
       </div>
-      {(error || !value) && (
-        <p className={cn('mt-3 text-sm', error ? 'font-medium text-red-600' : 'text-navy-500')}>
-          {error ?? 'Pick a service, then tell us what clothes you’re sending.'}
-        </p>
-      )}
+      {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
     </fieldset>
   )
 }

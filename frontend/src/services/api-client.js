@@ -74,6 +74,7 @@ export const laundryApi = {
   checkArea: ({ lat, lng }) => apiClient('/catalog/area-check', { method: 'POST', body: { lat, lng } }),
   myBag: () => apiClient('/bags/mine'),
   checkBag: (code) => apiClient('/bags/check', { method: 'POST', body: { code } }),
+  linkBag: (code) => apiClient('/bags/link', { method: 'POST', body: { code } }),
 
   // addresses
   listAddresses: () => apiClient('/addresses'),

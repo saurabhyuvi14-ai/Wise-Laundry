@@ -37,7 +37,7 @@ export function BookingStep({ number, title, optional, done, children, action })
 }
 
 export function BookingForm() {
-  const { draft, update, services, addresses, reloadAddresses, service, address, scheduled, items, bag, bagReady, hasClothes, stepsDone, totalSteps, submitting, errors, submit } = useBooking()
+  const { draft, update, services, addresses, reloadAddresses, service, address, scheduled, items, bag, hasBag, bagReady, locked, hasClothes, stepsDone, totalSteps, submitting, errors, submit } = useBooking()
   const [pickerOpen, setPickerOpen] = useState(false)
   const express = Boolean(draft.express && service?.express)
 
@@ -49,84 +49,95 @@ export function BookingForm() {
     if (!draft.instructions.trim() && address.instructions) update({ instructions: address.instructions.slice(0, 240) })
   }, [address, draft.instructions, update])
 
+  // Tapping any service opens the clothes list.
   function pickService(serviceId) {
     update({ serviceId })
-    // Straight into the clothes pop-up the first time a service is chosen.
-    if (!hasClothes) setPickerOpen(true)
+    setPickerOpen(true)
   }
+
+  // Step numbers start at 1 whether or not the bag step is shown.
+  const first = hasBag || bag.loading || bag.error ? 2 : 1
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="space-y-3 sm:space-y-5">
-        <BookingStep number={1} title="Your bag" done={bagReady}>
-          <BagStep bag={bag} bagCode={draft.bagCode} onChange={(bagCode) => update({ bagCode })} />
-          {errors.bagCode && <p className="mt-2 text-sm font-medium text-red-600">{errors.bagCode}</p>}
-        </BookingStep>
+        {(hasBag || bag.loading || bag.error) && (
+          <BookingStep number={1} title="Scan your bag" done={bagReady}>
+            <BagStep bag={bag} bagCode={draft.bagCode} onChange={(bagCode) => update({ bagCode })} />
+            {errors.bagCode && <p className="mt-2 text-sm font-medium text-red-600">{errors.bagCode}</p>}
+          </BookingStep>
+        )}
 
-        <BookingStep number={2} title="Service & clothes" done={Boolean(service && hasClothes)}>
-          <ServiceSelector
-            services={services.data ?? []}
-            loading={services.loading}
-            value={draft.serviceId}
-            onChange={pickService}
-            error={errors['items.0.serviceId']}
-          />
-          <ClothesSummary service={service} items={items} counts={draft.clothes || {}} express={express} onEdit={() => setPickerOpen(true)} error={errors.bookedItems} />
-          <DeliverySpeed service={service} express={express} onChange={(express) => update({ express })} />
-          <ClothesPicker
-            open={pickerOpen}
-            onClose={() => setPickerOpen(false)}
-            service={service}
-            items={items}
-            counts={draft.clothes || {}}
-            express={express}
-            onSave={(clothes) => { update({ clothes }); setPickerOpen(false) }}
-          />
-        </BookingStep>
+        {!locked && (
+          <>
+            <BookingStep number={first} title="Service & clothes" done={Boolean(service && hasClothes)}>
+              <ServiceSelector
+                services={services.data ?? []}
+                loading={services.loading}
+                value={draft.serviceId}
+                onChange={pickService}
+                error={errors['items.0.serviceId'] ?? errors.bookedItems}
+              />
+              <ClothesSummary service={service} items={items} counts={draft.clothes || {}} express={express} onEdit={() => setPickerOpen(true)} />
+              <DeliverySpeed service={service} express={express} onChange={(express) => update({ express })} />
+              <ClothesPicker
+                open={pickerOpen}
+                onClose={() => setPickerOpen(false)}
+                service={service}
+                items={items}
+                counts={draft.clothes || {}}
+                express={express}
+                onSave={(clothes) => { update({ clothes }); setPickerOpen(false) }}
+              />
+            </BookingStep>
 
-        <BookingStep number={3} title="Pickup address" done={Boolean(address)}>
-          <AddressSelector
-            addresses={addresses.data}
-            loading={addresses.loading}
-            value={draft.addressId}
-            onChange={(addressId) => update({ addressId })}
-            onReloadAddresses={reloadAddresses}
-            error={errors.addressId}
-          />
-        </BookingStep>
+            <BookingStep number={first + 1} title="Pickup address" done={Boolean(address)}>
+              <AddressSelector
+                addresses={addresses.data}
+                loading={addresses.loading}
+                value={draft.addressId}
+                onChange={(addressId) => update({ addressId })}
+                onReloadAddresses={reloadAddresses}
+                error={errors.addressId}
+              />
+            </BookingStep>
 
-        <BookingStep number={4} title="Pickup window" done={scheduled}>
-          <PickupSchedule date={draft.date} slotHour={draft.slotHour} onChange={update} error={errors.pickupScheduledAt} />
-        </BookingStep>
+            <BookingStep number={first + 2} title="Pickup window" done={scheduled}>
+              <PickupSchedule date={draft.date} slotHour={draft.slotHour} onChange={update} error={errors.pickupScheduledAt} />
+            </BookingStep>
 
-        <BookingStep number={5} title="Pickup & delivery instructions" optional done={Boolean(draft.instructions.trim())}>
-          <InstructionChips value={draft.instructions} onChange={(instructions) => update({ instructions })} />
-          <Textarea
-            aria-label="Pickup and delivery instructions"
-            placeholder="Gate number, floor, or anything else our rider should know"
-            maxLength={240}
-            value={draft.instructions}
-            onChange={(e) => update({ instructions: e.target.value })}
-            hint={`${draft.instructions.length}/240`}
-          />
-        </BookingStep>
+            <BookingStep number={first + 3} title="Pickup & delivery instructions" optional done={Boolean(draft.instructions.trim())}>
+              <InstructionChips value={draft.instructions} onChange={(instructions) => update({ instructions })} />
+              <Textarea
+                aria-label="Pickup and delivery instructions"
+                placeholder="Gate number, floor, or anything else our rider should know"
+                maxLength={240}
+                value={draft.instructions}
+                onChange={(e) => update({ instructions: e.target.value })}
+                hint={`${draft.instructions.length}/240`}
+              />
+            </BookingStep>
+          </>
+        )}
       </div>
 
-      <BookingSummary
-        service={service}
-        express={express}
-        address={address}
-        date={draft.date}
-        slotHour={draft.slotHour}
-        bag={bag}
-        bagReady={bagReady}
-        items={items}
-        clothes={draft.clothes || {}}
-        stepsDone={stepsDone}
-        totalSteps={totalSteps}
-        submitting={submitting}
-        onSubmit={submit}
-      />
+      {!locked && (
+        <BookingSummary
+          service={service}
+          express={express}
+          address={address}
+          date={draft.date}
+          slotHour={draft.slotHour}
+          bag={bag}
+          bagReady={bagReady}
+          items={items}
+          clothes={draft.clothes || {}}
+          stepsDone={stepsDone}
+          totalSteps={totalSteps}
+          submitting={submitting}
+          onSubmit={submit}
+        />
+      )}
     </div>
   )
 }

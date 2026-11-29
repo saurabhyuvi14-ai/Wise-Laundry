@@ -30,11 +30,7 @@ export function BookingSummary({ service, express, address, date, slotHour, bag,
       <p className="mt-2 text-xs text-navy-500">{stepsDone} of {totalSteps} required steps done</p>
 
       <dl className="mt-3">
-        <Row
-          label="Bag"
-          value={bag.loading ? '…' : !bag.data ? 'New bag at pickup' : bagReady ? `${bag.data.code} ✓` : 'Scan your bag'}
-          muted={!bagReady}
-        />
+        {bag.data && <Row label="Bag" value={bagReady ? `${bag.data.code} ✓` : 'Scan your bag'} muted={!bagReady} />}
         <Row label="Service" value={service ? `${service.name} · ${formatCurrency(service.unitPricePaise)} ${UNIT_LABEL[service.pricingUnit]}` : 'Not selected'} muted={!service} />
         <Row label="Clothes" value={est.itemCount ? `${est.itemCount} items` : 'Not added'} muted={!est.itemCount} />
         <Row label="Estimated weight" value={est.itemCount ? `≈ ${kg(est.weightGrams)}` : '—'} muted={!est.itemCount} />

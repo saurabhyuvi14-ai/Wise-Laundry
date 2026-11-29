@@ -11,7 +11,7 @@ const MAX_ITEMS = 40
 export async function listNotifications(user) {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000)
   const orders = await Order.find({ userId: user._id, updatedAt: { $gte: since } })
-    .select('orderIdString reference items statusHistory scheduleHistory')
+    .select('orderIdString reference items statusHistory scheduleHistory bag')
     .sort({ updatedAt: -1 })
     .limit(50)
     .lean()
@@ -23,6 +23,9 @@ export async function listNotifications(user) {
     for (const h of o.statusHistory || []) {
       if (!h.changedAt || h.changedAt < since) continue
       items.push({ ...base, id: `${base.orderId}:${h.status}:${h.changedAt.getTime()}`, kind: 'STATUS', status: h.status, note: h.note || '', at: h.changedAt })
+    }
+    if (o.bag?.connectRequestedAt && o.bag.needsNewBag && !o.bag.code && o.bag.connectRequestedAt >= since) {
+      items.push({ ...base, id: `${base.orderId}:CONNECT_BAG`, kind: 'CONNECT_BAG', status: 'BOOKED', note: '', at: o.bag.connectRequestedAt })
     }
     for (const r of o.scheduleHistory || []) {
       if (!r.changedAt || r.changedAt < since) continue
