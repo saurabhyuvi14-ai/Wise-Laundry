@@ -31,6 +31,17 @@
 
   --animate-wiggle: wiggle 0.8s ease-in-out both;
   --animate-grow-x: grow-x 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-drawer-in: drawer-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drawer-out: drawer-out 0.2s ease-in both;
+
+  @keyframes drawer-in {
+    from { transform: translateX(100%); }
+    to { transform: none; }
+  }
+  @keyframes drawer-out {
+    from { transform: none; }
+    to { transform: translateX(100%); }
+  }
 
   @keyframes wiggle {
     0%, 100% { transform: rotate(0); }
