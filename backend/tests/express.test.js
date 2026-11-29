@@ -2,11 +2,13 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
+import { isWindowStart } from '../src/services/pickupWindows.js'
 import { Order } from '../src/models/Order.js'
 import { User } from '../src/models/User.js'
 
 const HOUR = 60 * 60 * 1000
-const slotIn = (h) => { const d = new Date(Date.now() + h * HOUR); d.setUTCMinutes(0, 0, 0); return d }
+const slotIn = (h) => windowAt(h)
 
 describe('Express delivery', () => {
   let server
@@ -61,7 +63,9 @@ describe('Express delivery', () => {
     assert.equal(saved.bill.totalPaise, 36000)
     assert.equal(saved.bill.lines[1].label, 'Express delivery')
     const hours = (saved.estimatedDeliveryAt.getTime() - before) / HOUR
-    assert.ok(hours > 23.9 && hours < 24.1, `delivery in ~24h, got ${hours}`)
+    // 24 h, rounded up to the next morning or evening drop window.
+    assert.ok(hours > 23.9 && hours < 38.1, `delivery in 24h plus window, got ${hours}`)
+    assert.ok(isWindowStart(saved.estimatedDeliveryAt), 'delivery lands on a drop window')
   })
 
   test('standard order has no express charge', async () => {

@@ -14,7 +14,7 @@ export function DeliverySpeed({ service, express, onChange }) {
     { value: true, icon: Zap, title: 'Express', time: `Back in ${hoursText(service.express.turnaroundHours)}`, price: `+${service.express.surchargePercent}% on the washing price` },
   ]
   return (
-    <fieldset className="mt-5 min-w-0 animate-fade-up">
+    <fieldset className="mt-4 min-w-0 animate-fade-up sm:mt-5">
       <legend className="mb-2.5 text-sm font-semibold text-navy-700">Delivery speed</legend>
       <div ref={rowRef} className="relative grid gap-3 min-[420px]:grid-cols-2">
         <SlidingHighlight

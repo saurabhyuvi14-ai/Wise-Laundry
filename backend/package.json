@@ -6,8 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "NODE_ENV=test node --test tests/**/*.test.js",
-    "make-staff": "node scripts/make-staff.js"
+    "test": "NODE_ENV=test SERVICE_AREA_RADIUS_KM=35 node --test tests/**/*.test.js",
+    "make-staff": "node scripts/make-staff.js",
+    "issue-bag": "node scripts/issue-bag.js"
   },
   "dependencies": {
     "argon2": "^0.41.1",

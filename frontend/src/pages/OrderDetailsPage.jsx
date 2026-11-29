@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { MapPin, CalendarDays, Receipt, MessageSquareText, ArrowRight, Headset } from 'lucide-react'
+import { MapPin, CalendarDays, Receipt, MessageSquareText, ArrowRight, Headset, Shirt } from 'lucide-react'
 import { useOrder } from '../features/orders/hooks/useOrders'
 import { OrderStatusBadge, STATUS, stageLabel } from '../features/orders/components/OrderStatusBadge'
 import { ServiceIcon } from '../features/services/components/ServiceCard'
@@ -21,6 +21,7 @@ import { ExpressBadge } from '../features/orders/components/DeliverySpeed'
 import { ExpressSwitch } from '../features/orders/components/ExpressSwitch'
 import { RiderCard, DeliveryCode } from '../features/orders/components/RiderCard'
 import { CustomerPayment } from '../features/orders/components/Payment'
+import { BookedClothes } from '../features/orders/components/BookedClothes'
 
 const unitWord = { KG: 'kg', PIECE: 'items' }
 
@@ -62,13 +63,13 @@ export default function OrderDetailsPage() {
         }
       />
 
-      <div className="grid animate-fade-up gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-5">
+      <div className="grid animate-fade-up gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-3 sm:space-y-5">
           <RiderCard rider={order.rider} status={order.currentStatus} />
           <DeliveryCode code={order.deliveryCode} />
           <CustomerPayment order={order} onPaid={onChanged} />
           <OrderFeedback order={order} onSaved={onChanged} />
-          <Card className="flex items-center gap-4 border-brand-200 bg-brand-50/40 p-5">
+          <Card className="flex items-center gap-4 border-brand-200 bg-brand-50/40 p-4 sm:p-5">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-700 text-white">
               {(() => { const I = STATUS[order.currentStatus]?.icon; return I && <I className="size-5" /> })()}
             </span>
@@ -78,8 +79,15 @@ export default function OrderDetailsPage() {
             </div>
           </Card>
 
+          {(order.bookedItems?.length > 0 || order.estimate || order.bag?.code || order.bag?.needsNewBag) && (
+            <Card>
+              <CardHeader icon={Shirt} title="Your clothes & weight" />
+              <CardBody><BookedClothes order={order} /></CardBody>
+            </Card>
+          )}
+
           <Card>
-            <CardHeader icon={Receipt} title={order.bill ? "Your bill" : "Items & price"} />
+            <CardHeader icon={Receipt} title={order.bill ? "Your final bill" : "Items & price"} />
             <CardBody>
               {order.bill ? <OrderBill order={order} /> : (
               <>
@@ -99,7 +107,7 @@ export default function OrderDetailsPage() {
                 {order.totalPaise != null ? (
                   <span className="text-xl font-extrabold">{formatCurrency(order.totalPaise)}</span>
                 ) : (
-                  <span className="text-sm font-medium text-navy-500">{cancelled ? 'No charge' : 'Confirmed after collection'}</span>
+                  <span className="text-sm font-medium text-navy-500">{cancelled ? 'No charge' : order.estimate ? `≈ ${formatCurrency(order.estimate.pricePaise)} · final after weighing` : 'Confirmed after collection'}</span>
                 )}
               </div>
               </>
@@ -115,12 +123,12 @@ export default function OrderDetailsPage() {
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-5">
           <Card>
             <CardHeader icon={CalendarDays} title="Pickup" />
             <CardBody className="pt-3">
               <p className="font-semibold">{formatSlot(order.pickupScheduledAt, order.pickupSlotHours)}</p>
-              <p className="text-xs text-navy-500">Requested window · IST</p>
+              <p className="text-xs text-navy-500">Pickup window · IST</p>
               <p className="mt-4 text-sm text-navy-500">Estimated delivery</p>
               <p className="font-semibold">{order.estimatedDeliveryAt ? formatDateTime(order.estimatedDeliveryAt) : 'Not estimated yet'}</p>
             </CardBody>
@@ -135,7 +143,7 @@ export default function OrderDetailsPage() {
               {a.landmark && <p className="mt-1 text-navy-500">Landmark: {a.landmark}</p>}
             </CardBody>
           </Card>
-          <Card className="flex items-center gap-3 p-5">
+          <Card className="flex items-center gap-3 p-4 sm:p-5">
             <Headset className="size-5 text-brand-700" aria-hidden />
             <div className="text-sm">
               <p className="font-semibold">Need help with this order?</p>

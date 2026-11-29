@@ -16,6 +16,7 @@ import addressesRoutes from './routes/addresses.routes.js'
 import catalogRoutes from './routes/catalog.routes.js'
 import slotsRoutes from './routes/slots.routes.js'
 import ordersRoutes from './routes/orders.routes.js'
+import bagsRoutes from './routes/bags.routes.js'
 import staffRoutes from './routes/staff.routes.js'
 import notificationsRoutes from './routes/notifications.routes.js'
 import pushRoutes from './routes/push.routes.js'
@@ -74,6 +75,7 @@ app.use('/api/v1/services', catalogRoutes)
 app.use('/api/v1/catalog', catalogRoutes)
 app.use('/api/v1/slots', slotsRoutes)
 app.use('/api/v1/orders', ordersRoutes)
+app.use('/api/v1/bags', bagsRoutes)
 app.use('/api/v1/staff', staffRoutes)
 app.use('/api/v1/notifications', notificationsRoutes)
 app.use('/api/v1/push', pushRoutes)

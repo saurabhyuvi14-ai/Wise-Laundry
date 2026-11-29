@@ -1,3 +1,4 @@
+import { deliveryWindowAfter } from './pickupWindows.js'
 import { randomInt } from 'node:crypto'
 import { Order } from '../models/Order.js'
 import { encrypt, decrypt } from '../utils/crypto.js'
@@ -65,7 +66,7 @@ export async function saveBill(staffUser, idOrRef, { quantity, note }) {
 
   if (!order.estimatedDeliveryAt) {
     const service = await Service.findOne({ serviceId: item.serviceId })
-    order.estimatedDeliveryAt = new Date(now.getTime() + orderTurnaroundHours(order, service) * 3600000)
+    order.estimatedDeliveryAt = deliveryWindowAfter(now, orderTurnaroundHours(order, service))
   }
 
   order.markModified('items')
@@ -233,7 +234,7 @@ export async function advanceStatus(staffUser, idOrRef, { from, quantity, code }
   }
   // Clock starts when clothes reach the laundry (if billing didn't already start it).
   if (next === 'RECEIVED' && !order.estimatedDeliveryAt) {
-    set.estimatedDeliveryAt = new Date(now.getTime() + orderTurnaroundHours(order, service) * 3600000)
+    set.estimatedDeliveryAt = deliveryWindowAfter(now, orderTurnaroundHours(order, service))
   }
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, currentStatus: from },

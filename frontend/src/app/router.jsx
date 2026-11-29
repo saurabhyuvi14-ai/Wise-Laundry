@@ -27,6 +27,7 @@ const routes = [
     children: [
       { path: '/login', element: page(() => import('../pages/LoginPage')) },
       { path: '/register', element: page(() => import('../pages/RegisterPage')) },
+      { path: '/team-login', element: page(() => import('../pages/TeamLoginPage')) },
       { path: '/forgot-password', element: page(() => import('../pages/ForgotPasswordPage')) },
       { path: '/reset-password', element: page(() => import('../pages/ResetPasswordPage')) },
     ],

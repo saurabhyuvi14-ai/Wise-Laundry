@@ -2,6 +2,7 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { Order } from '../src/models/Order.js'
 import { User } from '../src/models/User.js'
 
@@ -36,7 +37,7 @@ describe('Team and riders', () => {
     const { data: address } = await (await post(cookie, '/addresses', {
       label: 'HOME', recipientName: 'Asha', phone: '9876543210', addressLine1: 'Villa 1', addressLine2: 'Whitefield', city: 'Bengaluru', postalCode: '560066',
     })).json()
-    const when = new Date(Date.now() + 30 * HOUR); when.setUTCMinutes(0, 0, 0)
+    const when = windowAt(30)
     return (await (await post(cookie, '/orders', { items: [{ serviceId: 'service_wash_fold' }], addressId: address.id, pickupScheduledAt: when.toISOString() })).json()).data
   }
 

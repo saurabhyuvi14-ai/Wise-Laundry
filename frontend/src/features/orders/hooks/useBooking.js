@@ -5,7 +5,7 @@ import { useAddresses } from '../../addresses/components/AddressCard'
 import { useBookingDraft } from '../../../context/BookingContext'
 import { useToast } from '../../../components/feedback/Toast'
 import { SLOT_HOURS, toPickupIso } from '../components/PickupSchedule'
-import { api } from '../../../services/api-client'
+import { api, useApi } from '../../../services/api-client'
 
 /**
  * Booking flow state: catalogue + saved addresses + unsent draft + submit.
@@ -17,6 +17,8 @@ export function useBooking() {
   const { draft, update, clear } = useBookingDraft()
   const services = useServices()
   const addresses = useAddresses()
+  const items = useApi(() => api.listItems(), [])
+  const bag = useApi(() => api.myBag(), [])
   const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
 
@@ -32,10 +34,15 @@ export function useBooking() {
   const service = services.data?.find((s) => s.id === draft.serviceId)
   const address = addresses.data?.find((a) => a.id === draft.addressId)
   const scheduled = Boolean(draft.date && draft.slotHour != null)
-  const stepsDone = [service, address, scheduled].filter(Boolean).length
+  const clothes = draft.clothes || {}
+  const hasClothes = Object.values(clothes).some((n) => n > 0)
+  // First order (no bag yet): nothing to scan. Repeat customers must scan their own bag.
+  const bagReady = !bag.loading && !bag.error && (!bag.data || draft.bagCode === bag.data.code)
+  const stepsDone = [bagReady, service && hasClothes, address, scheduled].filter(Boolean).length
+  const STEPS = 4
 
   async function submit() {
-    if (submitting || stepsDone < 3) return
+    if (submitting || stepsDone < STEPS) return
     setSubmitting(true)
     setErrors({})
     try {
@@ -47,6 +54,8 @@ export function useBooking() {
           pickupSlotHours: SLOT_HOURS,
           instructions: draft.instructions,
           express: Boolean(draft.express && service?.express),
+          bookedItems: Object.entries(clothes).filter(([, n]) => n > 0).map(([itemId, count]) => ({ itemId, count })),
+          bagCode: bag.data ? draft.bagCode : '',
         },
         draft.idempotencyKey,
       )
@@ -69,7 +78,12 @@ export function useBooking() {
     service,
     address,
     scheduled,
+    items,
+    bag,
+    bagReady,
+    hasClothes,
     stepsDone,
+    totalSteps: STEPS,
     submitting,
     errors,
     submit,
@@ -93,6 +107,7 @@ export function useBookAgain() {
       const address = savedAddresses.find((a) => a.id === order.addressId) || savedAddresses.find(same)
       update({
         serviceId: order.items[0].serviceId,
+        clothes: Object.fromEntries((order.bookedItems || []).map((i) => [i.itemId, i.count])),
         addressId: address?.id ?? null,
         instructions: order.instructions || '',
         express: Boolean(order.express),

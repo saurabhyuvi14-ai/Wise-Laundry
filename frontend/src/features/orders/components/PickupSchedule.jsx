@@ -3,18 +3,20 @@ import { cn } from '../../../utils/cn'
 import { SlidingHighlight } from '../../../components/ui/SlidingHighlight'
 
 export const SLOT_HOURS = 2
-const SLOT_STARTS = [8, 10, 12, 14, 16, 18]
+// Pickups and drops happen in two windows a day (India time): morning 8–10 AM, evening 6–8 PM.
+const SLOT_STARTS = [8, 18]
+const WINDOW_NAME = { 8: 'Morning', 18: 'Evening' }
 
 const pad = (n) => String(n).padStart(2, '0')
 export const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const hourLabel = (h) => `${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}`
 export const slotLabel = (h) => `${hourLabel(h)} – ${hourLabel(h + SLOT_HOURS)}`
 
-/** Local date key + hour -> ISO string (sent to backend as UTC). */
+/** Date key + hour in India time -> ISO string (UTC), whatever time zone the phone is set to. */
 export function toPickupIso(dateKey, hour) {
   if (!dateKey || hour == null) return null
   const [y, m, d] = dateKey.split('-').map(Number)
-  return new Date(y, m - 1, d, hour).toISOString()
+  return new Date(Date.UTC(y, m - 1, d, hour) - 330 * 60 * 1000).toISOString()
 }
 
 function isSlotOpen(dateKey, hour, minLeadMinutes = 60, excludeIso = null, maxAheadDays = null) {
@@ -82,7 +84,7 @@ export function PickupSchedule({ date, slotHour, onChange, error, minLeadMinutes
 
       <fieldset disabled={!date} className="min-w-0">
         <legend className="mb-2.5 text-sm font-medium text-navy-700">Time window</legend>
-        <div ref={slotsRef} className="relative grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div ref={slotsRef} className="relative grid grid-cols-2 gap-2">
           <SlidingHighlight containerRef={slotsRef} activeKey={slotHour != null && date && open(date, slotHour) ? slotHour : null} className="border border-brand-500 bg-brand-50 ring-2 ring-brand-500/30" />
           {SLOT_STARTS.map((h) => {
             const isOpen = date && open(date, h)
@@ -96,17 +98,19 @@ export function PickupSchedule({ date, slotHour, onChange, error, minLeadMinutes
                 aria-pressed={selected}
                 onClick={() => onChange({ slotHour: h })}
                 className={cn(
-                  'relative z-10 h-11 rounded-xl border text-sm font-semibold transition-[color,border-color,transform] duration-300 enabled:active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:text-navy-400/70',
+                  'relative z-10 flex h-16 flex-col items-center justify-center rounded-xl border transition-[color,border-color,transform] duration-300 enabled:active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:text-navy-400/70',
                   selected ? 'border-transparent text-brand-700' : 'border-line bg-white enabled:hover:border-navy-400/50',
                 )}
               >
-                {slotLabel(h)}
+                <span className="text-sm font-bold">{WINDOW_NAME[h]}</span>
+                <span className="text-xs font-medium opacity-80">{slotLabel(h)}</span>
+                {!isOpen && date && <span className="sr-only">(not available)</span>}
               </button>
             )
           })}
         </div>
         <p className={cn('mt-3 text-sm', error ? 'font-medium text-red-600' : 'text-navy-500')}>
-          {error ?? (date ? (hint ?? 'This is a requested window — we confirm it by SMS before pickup. Times in IST.') : 'Choose a date first.')}
+          {error ?? (date ? (hint ?? 'We pick up and deliver in these two windows only. Times in IST.') : 'Choose a date first.')}
         </p>
       </fieldset>
     </div>

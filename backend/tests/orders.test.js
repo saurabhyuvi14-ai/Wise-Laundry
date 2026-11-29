@@ -2,6 +2,7 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { Order } from '../src/models/Order.js'
 
 describe('Orders, Idempotency & Live Tracking', () => {
@@ -61,7 +62,7 @@ describe('Orders, Idempotency & Live Tracking', () => {
   test('creates an order with encrypted snapshot and initial BOOKED status history', async () => {
     const { cookie, address } = await setupCustomer('cust1@example.com')
 
-    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    const futureDate = windowAt(24).toISOString()
     const payload = {
       items: [{ serviceId: 'service_wash_fold' }],
       addressId: address.id,
@@ -99,7 +100,7 @@ describe('Orders, Idempotency & Live Tracking', () => {
 
   test('guarantees idempotency: retried booking with identical Idempotency-Key returns existing order', async () => {
     const { cookie, address } = await setupCustomer('cust2@example.com')
-    const futureDate = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()
+    const futureDate = windowAt(48).toISOString()
     const idempotencyKey = 'unique-key-xyz-789'
 
     const payload = {
@@ -150,7 +151,7 @@ describe('Orders, Idempotency & Live Tracking', () => {
     const userA = await setupCustomer('custA@example.com')
     const userB = await setupCustomer('custB@example.com')
 
-    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    const futureDate = windowAt(24).toISOString()
     // User B tries to use User A's addressId
     const res = await fetch(`${baseUrl}/orders`, {
       method: 'POST',
@@ -173,7 +174,7 @@ describe('Orders, Idempotency & Live Tracking', () => {
     const userA = await setupCustomer('owner@example.com')
     const userB = await setupCustomer('intruder@example.com')
 
-    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    const futureDate = windowAt(24).toISOString()
     const orderRes = await fetch(`${baseUrl}/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', cookie: userA.cookie, 'x-test-bypass-csrf': '1' },
@@ -209,7 +210,7 @@ describe('Orders, Idempotency & Live Tracking', () => {
 
   test('simulates order progression in test mode and confirms final pricing at RECEIVED', async () => {
     const userA = await setupCustomer('advance_test@example.com')
-    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    const futureDate = windowAt(24).toISOString()
     const orderRes = await fetch(`${baseUrl}/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', cookie: userA.cookie, 'x-test-bypass-csrf': '1' },

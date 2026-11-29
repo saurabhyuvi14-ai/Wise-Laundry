@@ -30,7 +30,7 @@ export async function clearTestDb() {
   if (mongoose.connection.readyState !== 0) {
     const collections = mongoose.connection.collections
     for (const key in collections) {
-      if (key !== 'services') {
+      if (key !== 'services' && key !== 'laundryitems') {
         await collections[key].deleteMany({})
       }
     }

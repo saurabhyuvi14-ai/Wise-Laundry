@@ -18,7 +18,7 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader title="Profile" description="Manage your account details and pickup addresses." />
-      <div className="animate-fade-up space-y-5">
+      <div className="animate-fade-up space-y-3 sm:space-y-5">
         <ProfileForm />
         <AddressManager user={user} />
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">

@@ -3,7 +3,7 @@ import { cn } from '../../utils/cn'
 import { Eye, EyeOff } from 'lucide-react'
 
 export const control =
-  'w-full rounded-xl border bg-white px-3.5 text-sm text-navy-900 placeholder:text-navy-400 transition ' +
+  'w-full rounded-xl border bg-white px-3.5 text-[16px] text-navy-900 sm:text-sm placeholder:text-navy-400 transition ' +
   'focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none disabled:bg-canvas disabled:text-navy-500'
 
 /** Label + control + hint/error, with ids wired for screen readers. */

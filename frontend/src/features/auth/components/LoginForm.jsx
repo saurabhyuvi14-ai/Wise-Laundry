@@ -53,26 +53,7 @@ export function EmailLoginForm() {
   )
 }
 
-/** Login screen: a one-time email code by default, with password as a fallback. */
+/** Customer login: a one-time code to their email. New emails become an account automatically. */
 export function LoginForm() {
-  const [params] = useSearchParams()
-  const [usePassword, setUsePassword] = useState(false)
-
-  return (
-    <div className="space-y-4">
-      {usePassword ? <EmailLoginForm /> : <EmailCodeLoginForm />}
-
-      <button
-        type="button"
-        onClick={() => setUsePassword((v) => !v)}
-        className="w-full text-center text-sm font-semibold text-brand-700 hover:underline"
-      >
-        {usePassword ? 'Email me a code instead' : 'Log in with a password instead'}
-      </button>
-
-      <p className="text-center text-sm text-navy-500">
-        New to Wise Laundry? <Link to={`/register${params.get('redirect') ? `?redirect=${encodeURIComponent(params.get('redirect'))}` : ''}`} className="font-semibold text-brand-700 hover:underline">Create an account</Link>
-      </p>
-    </div>
-  )
+  return <EmailCodeLoginForm />
 }

@@ -1,4 +1,5 @@
 import { Service } from '../models/Service.js'
+import { LaundryItem } from '../models/LaundryItem.js'
 import { logger } from '../config/logger.js'
 
 export const DEFAULT_SERVICES = [
@@ -37,11 +38,28 @@ export const DEFAULT_SERVICES = [
   },
 ]
 
+// Typical dry weights, used only for the booking estimate. The laundry weighs the real bag.
+export const DEFAULT_ITEMS = [
+  { itemId: 'jeans', name: 'Jeans', avgWeightGrams: 500, sort: 1 },
+  { itemId: 'trousers', name: 'Trousers', avgWeightGrams: 350, sort: 2 },
+  { itemId: 'shirt', name: 'Shirt', avgWeightGrams: 250, sort: 3 },
+  { itemId: 'tshirt', name: 'T-shirt', avgWeightGrams: 200, sort: 4 },
+  { itemId: 'shorts', name: 'Shorts', avgWeightGrams: 200, sort: 5 },
+  { itemId: 'kurta', name: 'Kurta', avgWeightGrams: 300, sort: 6 },
+  { itemId: 'bedsheet', name: 'Bedsheet', avgWeightGrams: 700, sort: 7 },
+  { itemId: 'towel', name: 'Towel', avgWeightGrams: 450, sort: 8 },
+  { itemId: 'other', name: 'Other', avgWeightGrams: 300, sort: 9 },
+]
+
 export async function seedInitialServices() {
   const count = await Service.countDocuments()
   if (count === 0) {
     await Service.insertMany(DEFAULT_SERVICES)
     logger.info('Default laundry services catalogue seeded into database')
+  }
+  if ((await LaundryItem.countDocuments()) === 0) {
+    await LaundryItem.insertMany(DEFAULT_ITEMS)
+    logger.info('Default clothing items seeded into database')
   }
 }
 

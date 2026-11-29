@@ -2,10 +2,11 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { Order } from '../src/models/Order.js'
 
 const HOUR = 60 * 60 * 1000
-const slotIn = (h) => { const d = new Date(Date.now() + h * HOUR); d.setUTCMinutes(0, 0, 0); return d }
+const slotIn = (h) => windowAt(h)
 
 describe('Ratings and updates feed', () => {
   let server

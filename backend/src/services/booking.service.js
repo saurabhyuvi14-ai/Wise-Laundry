@@ -10,6 +10,31 @@ import { ApiError } from '../utils/errors.js'
 import { changeDeadline, getChangeRules, getExpressRules, expressSwitchMinutes, policySettings } from './orderPolicy.js'
 import { computeBill, expressFor, orderExpress, orderTurnaroundHours, buildUpiIntent } from './billing.service.js'
 import { emailOrderBooked } from './email.service.js'
+import { assertWindowStart, deliveryWindowAfter, WINDOW_HOURS } from './pickupWindows.js'
+import { resolveBookingBag } from './bag.service.js'
+import { LaundryItem } from '../models/LaundryItem.js'
+
+/**
+ * Turn the customer's clothes list into an estimate. Weights come from our item list,
+ * never from the browser. KG services: weight × rate. PIECE services: count × rate.
+ */
+export async function estimateFor(service, bookedItems = [], expressTerms = null) {
+  const wanted = new Map()
+  for (const { itemId, count } of bookedItems) wanted.set(itemId, (wanted.get(itemId) || 0) + count)
+  if (!wanted.size) return { lines: [], estimate: null }
+
+  const known = await LaundryItem.find({ itemId: { $in: [...wanted.keys()] }, active: true })
+  if (known.length !== wanted.size) {
+    throw ApiError.badRequest('Some of the clothes you picked are no longer available. Please pick them again.', { bookedItems: 'Pick your clothes again.' })
+  }
+  const lines = known.map((i) => ({ itemId: i.itemId, name: i.name, count: wanted.get(i.itemId), avgWeightGrams: i.avgWeightGrams }))
+  const itemCount = lines.reduce((n, l) => n + l.count, 0)
+  const weightGrams = lines.reduce((g, l) => g + l.count * l.avgWeightGrams, 0)
+  let price = service.pricingUnit === 'PIECE' ? itemCount * service.unitPricePaise : (weightGrams / 1000) * service.unitPricePaise
+  if (expressTerms) price *= 1 + expressTerms.surchargePercent / 100
+  // Round to whole rupees: it's an estimate.
+  return { lines, estimate: { itemCount, weightGrams, pricePaise: Math.round(price / 100) * 100 } }
+}
 
 export const ACTIVE_STATUSES = [
   'BOOKED',
@@ -68,8 +93,13 @@ export async function createOrder(userId, data, idempotencyKey) {
       throw ApiError.badRequest('Express delivery is not available for this service.', { express: 'Not available for this service.' })
     }
 
+    // Bag and clothes: repeat customers must have scanned their own bag.
+    const bag = await resolveBookingBag(userId, data.bagCode)
+    const { lines, estimate } = await estimateFor(service, data.bookedItems, fast)
+
     // 3. Atomically validate and reserve pickup slot capacity
     const pickupDate = new Date(data.pickupScheduledAt)
+    assertWindowStart(pickupDate)
     dateStr = pickupDate.toISOString().split('T')[0]
     slotHour = pickupDate.getUTCHours()
     await reserveSlot(dateStr, slotHour)
@@ -99,7 +129,10 @@ export async function createOrder(userId, data, idempotencyKey) {
       // Standard orders keep the express terms they were offered, so they can switch later at the same price.
       express: { enabled: Boolean(fast), ...(offer || {}) },
       pickupScheduledAt: pickupDate,
-      pickupSlotHours: data.pickupSlotHours || 2,
+      pickupSlotHours: WINDOW_HOURS,
+      bookedItems: lines,
+      estimate: estimate || undefined,
+      bag,
       idempotencyKey: idempotencyKey || undefined,
       currentStatus: 'BOOKED',
       statusHistory: [
@@ -266,6 +299,7 @@ export async function rescheduleOrder(userId, idOrRef, { pickupScheduledAt, pick
   const newTime = new Date(pickupScheduledAt)
   const { cutoffMinutes, maxReschedules, rescheduleMaxDays } = policySettings()
 
+  assertWindowStart(newTime)
   if (newTime.getTime() === order.pickupScheduledAt.getTime()) {
     throw ApiError.badRequest('That is already your pickup time. Pick a different slot.', { pickupScheduledAt: 'Pick a different slot.' })
   }
@@ -290,7 +324,7 @@ export async function rescheduleOrder(userId, idOrRef, { pickupScheduledAt, pick
       rescheduleCount: { $lt: maxReschedules },
     },
     {
-      $set: { pickupScheduledAt: newTime, ...(pickupSlotHours ? { pickupSlotHours } : {}) },
+      $set: { pickupScheduledAt: newTime, pickupSlotHours: WINDOW_HOURS },
       $inc: { rescheduleCount: 1 },
       $push: { scheduleHistory: { from: oldTime, to: newTime, changedAt: now, changedBy: 'CUSTOMER' } },
     },
@@ -374,7 +408,7 @@ export async function setExpress(userId, idOrRef, { express }) {
   if (updated.estimatedDeliveryAt) {
     const service = await Service.findOne({ serviceId: item?.serviceId })
     const received = [...updated.statusHistory].reverse().find((h) => h.status === 'RECEIVED')?.changedAt || now
-    updated.estimatedDeliveryAt = new Date(new Date(received).getTime() + orderTurnaroundHours(updated, service) * 3600000)
+    updated.estimatedDeliveryAt = deliveryWindowAfter(new Date(received), orderTurnaroundHours(updated, service))
   }
   if (updated.isModified()) await updated.save()
   return updated.toJSON()

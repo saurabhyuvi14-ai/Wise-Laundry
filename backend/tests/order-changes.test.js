@@ -2,6 +2,7 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { Order } from '../src/models/Order.js'
 import { SlotCapacity } from '../src/models/SlotCapacity.js'
 import { config } from '../src/config/env.js'
@@ -9,11 +10,7 @@ import { config } from '../src/config/env.js'
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 // A slot start at a whole UTC hour, `hoursAhead` from now.
-const slotIn = (hoursAhead) => {
-  const d = new Date(Date.now() + hoursAhead * HOUR)
-  d.setUTCMinutes(0, 0, 0)
-  return d
-}
+const slotIn = (hoursAhead) => windowAt(hoursAhead)
 const slotKey = (d) => `${d.toISOString().split('T')[0]}_${d.getUTCHours()}`
 
 describe('Cancel and reschedule', () => {
@@ -157,9 +154,9 @@ describe('Cancel and reschedule', () => {
   test('reschedule stops after 2 times', async () => {
     const { cookie, address } = await customer('limit@example.com')
     const order = await book(cookie, address, slotIn(24))
-    assert.equal((await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: slotIn(30).toISOString() })).status, 200)
-    assert.equal((await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: slotIn(36).toISOString() })).status, 200)
-    const third = await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: slotIn(42).toISOString() })
+    assert.equal((await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: slotIn(48).toISOString() })).status, 200)
+    assert.equal((await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: slotIn(72).toISOString() })).status, 200)
+    const third = await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: slotIn(96).toISOString() })
     assert.equal(third.status, 409)
     assert.equal((await third.json()).error.code, 'RESCHEDULE_LIMIT_REACHED')
     // Cancelling is still allowed
@@ -172,11 +169,13 @@ describe('Cancel and reschedule', () => {
     const order = await book(cookie, address, when)
     const tryMove = (d) => post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: d.toISOString() })
 
-    assert.equal((await tryMove(slotIn(1))).status, 400) // too soon
+    assert.equal((await tryMove(new Date(Date.now() + HOUR))).status, 400) // too soon (and not a window)
+    const offWindow = new Date(when.getTime() + 3 * HOUR)
+    assert.equal((await tryMove(offWindow)).status, 400) // not the morning or evening window
     assert.equal((await tryMove(new Date(Date.now() + 9 * DAY))).status, 400) // too far
     assert.equal((await tryMove(when)).status, 400) // same slot
 
-    const full = slotIn(50)
+    const full = slotIn(72)
     await SlotCapacity.create({ slotKey: slotKey(full), date: full.toISOString().split('T')[0], slotHour: full.getUTCHours(), bookedCount: config.DEFAULT_SLOT_CAPACITY, maxCapacity: config.DEFAULT_SLOT_CAPACITY })
     assert.equal((await tryMove(full)).status, 409) // full
 
@@ -189,7 +188,7 @@ describe('Cancel and reschedule', () => {
     const { cookie, address } = await customer('lateMove@example.com')
     const order = await book(cookie, address, slotIn(24))
     await Order.updateOne({ orderIdString: order.id }, { $set: { pickupScheduledAt: new Date(Date.now() + HOUR) } })
-    const target = slotIn(30)
+    const target = slotIn(48)
     const res = await post(cookie, `/orders/${order.id}/reschedule`, { pickupScheduledAt: target.toISOString() })
     assert.equal(res.status, 409)
     assert.equal((await res.json()).error.code, 'ORDER_CHANGE_TOO_LATE')
