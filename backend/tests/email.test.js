@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { config } from '../src/config/env.js'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { outbox, activeProvider, sendEmail, loginCodeEmail } from '../src/services/email.service.js'
 import { Order } from '../src/models/Order.js'
 import { User } from '../src/models/User.js'
@@ -46,7 +47,7 @@ describe('Email service', () => {
   test('booking sends a confirmation email to the customer', async () => {
     const cookie = await signup('book@example.com')
     const { data: address } = await (await post(cookie, '/addresses', { label: 'HOME', recipientName: 'Asha', phone: '9876543210', addressLine1: 'Villa 1', addressLine2: 'Whitefield', city: 'Bengaluru', postalCode: '560066' })).json()
-    const when = new Date(Date.now() + 30 * HOUR); when.setUTCMinutes(0, 0, 0)
+    const when = windowAt(30)
     const order = (await (await post(cookie, '/orders', { items: [{ serviceId: 'service_wash_fold' }], addressId: address.id, pickupScheduledAt: when.toISOString() })).json()).data
     await new Promise((r) => setTimeout(r, 30)) // let the fire-and-forget email run
     const mail = outbox.find((m) => m.to === 'book@example.com' && m.subject.includes(order.reference))
@@ -59,7 +60,7 @@ describe('Email service', () => {
     const staffCookie = await signup('staff@example.com')
     await User.updateOne({ email: 'staff@example.com' }, { $set: { role: 'STAFF' } })
     const { data: address } = await (await post(cookie, '/addresses', { label: 'HOME', recipientName: 'Asha', phone: '9876543210', addressLine1: 'Villa 1', addressLine2: 'Whitefield', city: 'Bengaluru', postalCode: '560066' })).json()
-    const when = new Date(Date.now() + 30 * HOUR); when.setUTCMinutes(0, 0, 0)
+    const when = windowAt(30)
     const order = (await (await post(cookie, '/orders', { items: [{ serviceId: 'service_wash_fold' }], addressId: address.id, pickupScheduledAt: when.toISOString() })).json()).data
     await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'OUT_FOR_DELIVERY', 'payment.status': 'PAID', 'payment.method': 'CASH', 'items.0.quantity': 4, bill: { lines: [{ label: 'Wash & Fold', amountPaise: 24000 }], subtotalPaise: 24000, totalPaise: 24000, finalizedAt: new Date(), finalizedBy: 'x', revision: 1 } } })
     outbox.length = 0

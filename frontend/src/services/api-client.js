@@ -70,6 +70,10 @@ export const laundryApi = {
 
   // catalogue
   listServices: () => apiClient('/services'),
+  listItems: () => apiClient('/catalog/items'),
+  checkArea: ({ lat, lng }) => apiClient('/catalog/area-check', { method: 'POST', body: { lat, lng } }),
+  myBag: () => apiClient('/bags/mine'),
+  checkBag: (code) => apiClient('/bags/check', { method: 'POST', body: { code } }),
 
   // addresses
   listAddresses: () => apiClient('/addresses'),

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
-import { FieldShell, control } from '../../../components/ui/Input'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../../../utils/cn'
 import { safeRedirect, homeFor } from '../../../utils/bookingValidation'
+import { AreaCheck } from './AreaCheck'
+import { ProfileStep } from './EmailCodeLoginForm'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
@@ -63,7 +63,7 @@ function GoogleButton({ text, onCredentialReceived, onUnavailable }) {
           size: 'large',
           shape: 'pill',
           text,
-          logo_alignment: 'center',
+          logo_alignment: 'left',
           width: Math.min(400, Math.max(200, ref.current.offsetWidth)),
         })
       })
@@ -89,6 +89,7 @@ export function GoogleSignIn({ mode = 'signin', header, children }) {
   const [newPerson, setNewPerson] = useState(null) // { credential, profile }
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
+  const [areaOk, setAreaOk] = useState(false)
 
   const done = (me) => navigate(safeRedirect(params.get('redirect'), homeFor(me)), { replace: true })
 
@@ -137,46 +138,12 @@ export function GoogleSignIn({ mode = 'signin', header, children }) {
     }
   }
 
-  if (newPerson) {
+  if (newPerson && areaOk) {
     return (
-      <form onSubmit={savePhone} noValidate className="space-y-4">
-        <button
-          type="button"
-          onClick={() => { setNewPerson(null); setPhone(''); setPhoneError('') }}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden /> Back
-        </button>
-        <div>
-          <h2 className="text-lg font-bold">One last step</h2>
-          <p className="mt-1 text-sm text-navy-500">Add your mobile number so our rider can reach you at pickup.</p>
-          <p className="mt-3 rounded-xl bg-canvas px-3.5 py-2.5 text-sm">
-            <span className="block font-semibold text-navy-900">{newPerson.profile.fullName}</span>
-            <span className="block truncate text-navy-500" title={newPerson.profile.email}>{newPerson.profile.email}</span>
-          </p>
-        </div>
-        <FieldShell label="Mobile number" error={phoneError}>
-          {({ id, describedBy, invalid }) => (
-            <div className={cn('flex h-11 items-center overflow-hidden rounded-xl border bg-white transition focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100', invalid ? 'border-red-400' : 'border-line')}>
-              <span className="border-r border-line px-3 text-sm font-semibold text-navy-700">+91</span>
-              <input
-                id={id}
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                autoFocus
-                placeholder="98765 43210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                aria-describedby={describedBy}
-                aria-invalid={invalid || undefined}
-                className={cn(control, 'h-full rounded-none border-0 focus:ring-0')}
-              />
-            </div>
-          )}
-        </FieldShell>
-        <Button type="submit" size="lg" className="w-full" loading={pending}>Create account</Button>
-      </form>
+      <>
+        {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>}
+        <ProfileStep fullName={newPerson.profile.fullName} nameLocked phone={phone} onPhone={setPhone} errors={{ phone: phoneError }} pending={pending} onSubmit={savePhone} />
+      </>
     )
   }
 
@@ -201,6 +168,7 @@ export function GoogleSignIn({ mode = 'signin', header, children }) {
         )}
         {children}
       </div>
+      <AreaCheck open={Boolean(newPerson) && !areaOk} onPass={() => setAreaOk(true)} onClose={() => { if (!areaOk) setNewPerson(null) }} />
     </>
   )
 }

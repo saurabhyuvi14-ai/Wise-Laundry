@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { RotateCw, Headset, WifiOff, History, MapPin } from 'lucide-react'
+import { RotateCw, Headset, WifiOff, MapPin } from 'lucide-react'
 import { useTracking, useOrders } from '../features/orders/hooks/useOrders'
 import { TrackingTimeline } from '../features/tracking/components/TrackingTimeline'
 import { DeliveryEstimate } from '../features/tracking/components/DeliveryEstimate'
@@ -12,7 +12,7 @@ import { ErrorMessage } from '../components/feedback/ErrorMessage'
 import { EmptyState } from '../components/feedback/EmptyState'
 import { Button } from '../components/ui/Button'
 import { STATUS, stageLabel } from '../features/orders/components/OrderStatusBadge'
-import { formatDateTime, formatRelative } from '../utils/formatDate'
+import { formatRelative } from '../utils/formatDate'
 import { cn } from '../utils/cn'
 import { RiderCard, DeliveryCode } from '../features/orders/components/RiderCard'
 import { CustomerPayment } from '../features/orders/components/Payment'
@@ -61,7 +61,7 @@ export default function LiveTrackingPage() {
     <>
       <PageHeader title="Live Tracking" description="Track your laundry in real time." />
 
-      <div className="animate-fade-up space-y-5">
+      <div className="animate-fade-up space-y-3 sm:space-y-5">
         {orders.data?.length > 1 && <OrderSwitcher orders={orders.data} currentId={t.orderId ?? orderId} services={services.data} />}
 
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -80,13 +80,13 @@ export default function LiveTrackingPage() {
           </div>
         </div>
 
-        <Card className={cn('flex items-center gap-5 p-5 sm:p-6', t.currentStatus === 'CANCELLED' ? 'bg-red-50/50' : 'border-brand-200 bg-gradient-to-r from-brand-50 to-white')}>
+        <Card className={cn('flex items-center gap-4 p-4 sm:gap-5 sm:p-6', t.currentStatus === 'CANCELLED' ? 'bg-red-50/50' : 'border-brand-200 bg-gradient-to-r from-brand-50 to-white')}>
           <span className={cn('grid size-14 shrink-0 place-items-center rounded-2xl', t.currentStatus === 'CANCELLED' ? 'bg-red-100 text-red-600' : 'bg-white text-brand-700 ring-1 ring-brand-200')}>
             {Icon && <Icon className="size-7" />}
           </span>
           <div className="min-w-0 border-l border-brand-200/70 pl-5">
             <p className="text-sm font-semibold text-navy-500">{t.reference} · {stageLabel(t.currentStatus, service)}</p>
-            <p className="text-lg font-extrabold sm:text-xl">{STATUS[t.currentStatus]?.message}</p>
+            <p className="text-base font-extrabold sm:text-xl">{STATUS[t.currentStatus]?.message}</p>
           </div>
         </Card>
 
@@ -98,9 +98,9 @@ export default function LiveTrackingPage() {
           <TrackingTimeline service={service} history={t.history} currentStatus={t.currentStatus} />
         </Card>
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-3 sm:gap-5 md:grid-cols-2">
           <DeliveryEstimate estimatedDeliveryAt={t.estimatedDeliveryAt} delivered={done} deliveredAt={delivered?.changedAt} />
-          <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-5 shadow-soft">
+          <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-soft sm:p-5">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-canvas text-navy-700"><Headset className="size-5" /></span>
             <div>
               <p className="text-sm text-navy-500">Need help with this order?</p>
@@ -109,25 +109,6 @@ export default function LiveTrackingPage() {
           </div>
         </div>
 
-        <Card>
-          <CardHeader icon={History} title="Activity" description="Every update on your order, newest first." />
-          <CardBody>
-            <ol className="space-y-4">
-              {[...t.history].reverse().map((h, i) => (
-                <li key={h.status + h.changedAt} className="flex gap-3">
-                  <span className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', i === 0 ? 'bg-brand-500 ring-4 ring-brand-100' : 'bg-navy-400/50')} aria-hidden />
-                  <div className="flex-1 text-sm">
-                    <p className="flex flex-wrap justify-between gap-x-3">
-                      <span className="font-semibold">{stageLabel(h.status, service)}</span>
-                      <time className="text-navy-500" dateTime={h.changedAt}>{formatDateTime(h.changedAt)}</time>
-                    </p>
-                    {h.note && <p className="text-navy-500">{h.note}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </CardBody>
-        </Card>
 
       </div>
     </>

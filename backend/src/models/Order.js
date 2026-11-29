@@ -144,6 +144,26 @@ const orderSchema = new mongoose.Schema(
       default: 'BOOKED',
       index: true,
     },
+    // Clothes the customer listed at booking, and the estimate worked out from them.
+    bookedItems: {
+      type: [
+        new mongoose.Schema(
+          { itemId: String, name: String, count: Number, avgWeightGrams: Number },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    estimate: {
+      itemCount: { type: Number, default: null },
+      weightGrams: { type: Number, default: null },
+      pricePaise: { type: Number, default: null },
+    },
+    // The customer's Wise Laundry bag. First orders have none yet: the rider brings one.
+    bag: {
+      code: { type: String, default: null },
+      needsNewBag: { type: Boolean, default: false },
+    },
     // Final bill, written by staff after weighing / counting.
     bill: {
       lines: {
@@ -253,6 +273,11 @@ const orderSchema = new mongoose.Schema(
           }
         }
         ret.instructions = decrypt(ret.instructionsEncrypted) || ''
+        ret.bookedItems = (ret.bookedItems || []).map(({ itemId, name, count, avgWeightGrams }) => ({ itemId, name, count, avgWeightGrams }))
+        ret.estimate = ret.estimate?.weightGrams != null || ret.estimate?.itemCount != null
+          ? { itemCount: ret.estimate.itemCount, weightGrams: ret.estimate.weightGrams, pricePaise: ret.estimate.pricePaise }
+          : null
+        ret.bag = { code: ret.bag?.code || null, needsNewBag: Boolean(ret.bag?.needsNewBag) }
         ret.updatedAt = ret.updatedAt ? ret.updatedAt.toISOString() : ret.createdAt ? ret.createdAt.toISOString() : new Date().toISOString()
         ret.createdAt = ret.createdAt ? ret.createdAt.toISOString() : new Date().toISOString()
         ret.pickupScheduledAt = ret.pickupScheduledAt ? ret.pickupScheduledAt.toISOString() : null

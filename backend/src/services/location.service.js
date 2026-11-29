@@ -2,6 +2,7 @@ import { config } from '../config/env.js'
 import { ApiError } from '../utils/errors.js'
 
 const EARTH_RADIUS_KM = 6371
+export const NOT_SERVICEABLE = 'Not serviceable at this location'
 
 function toRadians(deg) {
   return (deg * Math.PI) / 180
@@ -31,19 +32,16 @@ export function checkServiceArea({ coordinates, city, postalCode } = {}) {
     .map((p) => p.trim())
     .filter(Boolean)
 
-  if (coordinates && typeof coordinates.lat === 'number' && typeof coordinates.lng === 'number') {
-    const distKm = haversineDistanceKm(
+  // A map pin is exact, so when we have one the distance from our centre decides on its own.
+  if (coordinates && Number.isFinite(coordinates.lat) && Number.isFinite(coordinates.lng)) {
+    const distanceKm = haversineDistanceKm(
       coordinates.lat,
       coordinates.lng,
       config.SERVICE_AREA_CENTER_LAT,
       config.SERVICE_AREA_CENTER_LNG,
     )
-    if (distKm > config.SERVICE_AREA_RADIUS_KM) {
-      return {
-        supported: false,
-        message: 'Outside our service area',
-      }
-    }
+    const supported = distanceKm <= config.SERVICE_AREA_RADIUS_KM
+    return { supported, message: supported ? null : NOT_SERVICEABLE, distanceKm: Math.round(distanceKm * 10) / 10 }
   }
 
   if (city) {
@@ -51,7 +49,7 @@ export function checkServiceArea({ coordinates, city, postalCode } = {}) {
     if (allowedCities.length > 0 && !allowedCities.includes(normalizedCity)) {
       return {
         supported: false,
-        message: 'Outside our service area',
+        message: NOT_SERVICEABLE,
       }
     }
   }
@@ -61,7 +59,7 @@ export function checkServiceArea({ coordinates, city, postalCode } = {}) {
     if (allowedPrefixes.length > 0 && !allowedPrefixes.some((p) => normalizedPin.startsWith(p))) {
       return {
         supported: false,
-        message: 'Outside our service area',
+        message: NOT_SERVICEABLE,
       }
     }
   }
@@ -75,8 +73,8 @@ export function checkServiceArea({ coordinates, city, postalCode } = {}) {
 export function assertServiceArea({ coordinates, city, postalCode } = {}) {
   const result = checkServiceArea({ coordinates, city, postalCode })
   if (!result.supported) {
-    throw ApiError.badRequest('Outside our service area', {
-      postalCode: 'Outside our service area',
+    throw ApiError.badRequest(NOT_SERVICEABLE, {
+      postalCode: NOT_SERVICEABLE,
     })
   }
 }

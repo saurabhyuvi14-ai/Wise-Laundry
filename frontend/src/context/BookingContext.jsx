@@ -3,7 +3,9 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 // Only the unsent booking draft lives here (non-sensitive, sessionStorage).
 const DRAFT_KEY = 'wise-laundry-booking-draft'
 const emptyDraft = () => ({
+  bagCode: '', // repeat customers: the bag they scanned
   serviceId: null,
+  clothes: {}, // { itemId: count }
   addressId: null,
   date: null, // 'YYYY-MM-DD'
   slotHour: null, // 24h start hour of a 2-hour requested window

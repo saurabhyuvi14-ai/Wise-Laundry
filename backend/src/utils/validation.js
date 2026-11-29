@@ -124,6 +124,18 @@ export const createOrderSchema = z.object({
   pickupSlotHours: z.number().min(1).max(6).default(2),
   instructions: z.string().trim().max(500).optional().default(''),
   express: z.boolean().optional().default(false),
+  // Clothes the customer says are in the bag, for the estimate and the rider's count.
+  bookedItems: z
+    .array(z.object({ itemId: z.string().min(1).max(40), count: z.number().int().min(1).max(200) }))
+    .max(30)
+    .optional()
+    .default([]),
+  // What the customer scanned off their bag (repeat customers only).
+  bagCode: z.string().trim().max(200).optional().default(''),
+})
+
+export const checkBagSchema = z.object({
+  code: z.string().trim().min(1, 'Scan your bag.').max(200),
 })
 
 export const cancelOrderSchema = z.object({

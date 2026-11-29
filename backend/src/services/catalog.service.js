@@ -1,10 +1,17 @@
 import { Service } from '../models/Service.js'
+import { LaundryItem } from '../models/LaundryItem.js'
 import { expressFor } from './billing.service.js'
 import { ApiError } from '../utils/errors.js'
 
 export async function listServices() {
   const list = await Service.find({ active: true }).sort({ unitPricePaise: 1 })
   return list.map((s) => ({ ...s.toJSON(), express: expressFor(s) }))
+}
+
+/** Clothing types shown in the booking pop-up, with average weights for the estimate. */
+export async function listItems() {
+  const list = await LaundryItem.find({ active: true }).sort({ sort: 1, name: 1 })
+  return list.map((i) => i.toJSON())
 }
 
 export async function getServiceByIdOrCode(idOrCode) {

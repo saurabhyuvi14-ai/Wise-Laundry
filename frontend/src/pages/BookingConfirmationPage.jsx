@@ -9,8 +9,8 @@ import { formatSlot } from '../utils/formatDate'
 import { formatAddress } from '../features/addresses/components/AddressCard'
 
 const nextSteps = [
-  { icon: PackageCheck, title: 'We pick up', text: 'Our partner arrives in your requested window. Just hand over the bag.' },
-  { icon: Scale, title: 'We weigh & count', text: 'Final quantity and price are confirmed after collection.' },
+  { icon: PackageCheck, title: 'We pick up', text: 'Our rider comes in your pickup window, counts your clothes and takes the bag.' },
+  { icon: Scale, title: 'We weigh at the laundry', text: 'You see the real weight and your final bill in My Orders.' },
   { icon: MapPin, title: 'Track every stage', text: 'Follow every step, from pickup to delivery, in Live Tracking.' },
 ]
 

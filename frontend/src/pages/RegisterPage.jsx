@@ -1,18 +1,7 @@
-import { GoogleSignIn } from '../features/auth/components/GoogleSignIn'
-import { RegisterForm } from '../features/auth/components/RegisterForm'
+import { Navigate, useSearchParams } from 'react-router-dom'
 
+/** There is no separate sign-up: Google or an email code creates the account on first login. */
 export default function RegisterPage() {
-  return (
-    <GoogleSignIn
-      mode="signup"
-      header={
-        <>
-          <h1 className="text-2xl font-extrabold tracking-tight">Create your account</h1>
-          <p className="mt-1 mb-6 text-sm text-navy-500">Book pickups in under a minute.</p>
-        </>
-      }
-    >
-      <RegisterForm />
-    </GoogleSignIn>
-  )
+  const [params] = useSearchParams()
+  return <Navigate to={`/login${params.toString() ? `?${params}` : ''}`} replace />
 }

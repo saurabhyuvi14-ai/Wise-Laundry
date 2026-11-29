@@ -2,6 +2,7 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { Order } from '../src/models/Order.js'
 import { User } from '../src/models/User.js'
 import { config } from '../src/config/env.js'
@@ -72,7 +73,7 @@ describe('Staff billing', () => {
       label: 'HOME', recipientName: 'Bill Tester', phone: '9876543210',
       addressLine1: 'Villa 12', addressLine2: 'Whitefield', city: 'Bengaluru', postalCode: '560066',
     })).json()
-    const when = new Date(Date.now() + 24 * HOUR); when.setUTCMinutes(0, 0, 0)
+    const when = windowAt(24)
     const res = await post(cookie, '/orders', { items: [{ serviceId }], addressId: addr.data.id, pickupScheduledAt: when.toISOString(), pickupSlotHours: 2 })
     return (await res.json()).data
   }

@@ -20,7 +20,7 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000), // 15 mins
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(600),
   AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(20),
-  DEFAULT_SLOT_CAPACITY: z.coerce.number().default(5),
+  DEFAULT_SLOT_CAPACITY: z.coerce.number().default(60),
   // Customers can cancel or reschedule until this many minutes before the pickup window starts.
   // Final bill extras (all off by default; amounts in paise, e.g. 4900 = ₹49).
   BILL_MIN_ORDER_PAISE: z.coerce.number().int().min(0).default(0),
@@ -72,7 +72,7 @@ const envSchema = z.object({
   SERVICE_AREA_PINCODE_PREFIXES: z.string().default('560'),
   SERVICE_AREA_CENTER_LAT: z.coerce.number().default(12.9716),
   SERVICE_AREA_CENTER_LNG: z.coerce.number().default(77.5946),
-  SERVICE_AREA_RADIUS_KM: z.coerce.number().default(35),
+  SERVICE_AREA_RADIUS_KM: z.coerce.number().default(3),
 })
 
 let parsed = envSchema.safeParse(process.env)

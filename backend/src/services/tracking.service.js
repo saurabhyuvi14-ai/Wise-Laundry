@@ -1,3 +1,4 @@
+import { deliveryWindowAfter } from './pickupWindows.js'
 import { Service } from '../models/Service.js'
 import { findOrderByIdOrRef, riderFor, deliveryCodeFor } from './booking.service.js'
 import { enforceOwnership } from '../middleware/auth.js'
@@ -70,7 +71,7 @@ export async function advanceOrder(userId, idOrRef) {
       historyItem.note = isPiece
         ? '6 items counted. Final price confirmed.'
         : 'Weighed at 3.5 kg. Final price confirmed.'
-      order.estimatedDeliveryAt = new Date(Date.now() + orderTurnaroundHours(order, service) * 3600000)
+      order.estimatedDeliveryAt = deliveryWindowAfter(Date.now(), orderTurnaroundHours(order, service))
     }
 
     order.statusHistory.push(historyItem)

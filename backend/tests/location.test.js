@@ -2,6 +2,7 @@ import { test, describe, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
+import { windowAt } from './helpers/windows.js'
 import { Address } from '../src/models/Address.js'
 import { Order } from '../src/models/Order.js'
 import { checkServiceArea } from '../src/services/location.service.js'
@@ -75,7 +76,7 @@ describe('Location-Assisted Pickup Addresses & Service Area', () => {
     assert.equal(rawDoc.coordinates, undefined)
   })
 
-  test('rejects unsupported pickup locations with "Outside our service area"', async () => {
+  test('rejects unsupported pickup locations with "Not serviceable at this location"', async () => {
     const cookie = await registerAndGetCookie('outside_user@example.com')
 
     // 1. Coordinates in Mumbai (outside Bengaluru service radius)
@@ -98,7 +99,7 @@ describe('Location-Assisted Pickup Addresses & Service Area', () => {
 
     assert.equal(outsideRes.status, 400)
     const outsideJson = await outsideRes.json()
-    assert.equal(outsideJson.error.message, 'Outside our service area')
+    assert.equal(outsideJson.error.message, 'Not serviceable at this location')
 
     // 2. Service-area helper returns supported=true for Bengaluru 560102
     const supported = checkServiceArea({
@@ -133,7 +134,7 @@ describe('Location-Assisted Pickup Addresses & Service Area', () => {
     const { data: addr } = await addrRes.json()
 
     // 2. Book an order with this address
-    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    const futureDate = windowAt(24).toISOString()
     const orderRes = await fetch(`${baseUrl}/orders`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', cookie, 'x-test-bypass-csrf': '1' },

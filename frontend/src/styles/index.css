@@ -74,6 +74,10 @@
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; }
+  /* Phones: everything sized in rem (text, spacing, icons) comes down a step so screens feel less cramped. */
+  @media (max-width: 639px) {
+    html { font-size: 93.75%; }
+  }
   body {
     @apply bg-canvas font-sans text-navy-900;
   }
