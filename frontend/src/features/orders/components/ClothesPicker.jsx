@@ -4,7 +4,6 @@ import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { Skeleton } from '../../../components/ui/Spinner'
 import { formatCurrency } from '../../../utils/formatCurrency'
-import { cn } from '../../../utils/cn'
 
 /** Same maths as the server: KG services by weight, PIECE services by count, express on top, whole rupees. */
 export function estimateClothes(service, items = [], counts = {}, express = false) {
@@ -60,10 +59,17 @@ export function ClothesPicker({ open, onClose, service, items, counts, express, 
         </div>
       }
     >
-      {items.loading ? (
+      {items.error ? (
+        <div role="alert" className="space-y-3 py-6 text-center">
+          <p className="font-semibold">We couldn’t load the clothes list.</p>
+          <p className="text-sm text-navy-500">Check your connection and try again.</p>
+          <Button variant="secondary" onClick={() => items.reload()}>Try again</Button>
+        </div>
+      ) : items.loading ? (
         <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</div>
       ) : (
         <ul className="-my-1 max-h-[50dvh] divide-y divide-line overflow-y-auto">
+          {!(items.data ?? []).length && <li className="py-6 text-center text-sm text-navy-500">No clothing types are set up yet.</li>}
           {(items.data ?? []).map((i) => (
             <li key={i.id} className="flex items-center justify-between gap-3 py-2.5">
               <div>
@@ -80,25 +86,18 @@ export function ClothesPicker({ open, onClose, service, items, counts, express, 
 }
 
 /** The line under the service picker: what's chosen so far, and a button to (re)open the pop-up. */
-export function ClothesSummary({ service, items, counts, express, onEdit, error }) {
+export function ClothesSummary({ service, items, counts, express, onEdit }) {
   const est = estimateClothes(service, items.data ?? [], counts, express)
   if (!service) return null
-  if (!est.itemCount) {
-    return (
-      <div className="mt-4 sm:mt-5">
-        <Button variant="secondary" className="w-full" onClick={onEdit}><Shirt className="size-4" aria-hidden /> Add your clothes</Button>
-        <p className={cn('mt-2 text-sm', error ? 'font-medium text-red-600' : 'text-navy-500')}>{error ?? 'Tell us what you’re sending to see an estimated weight and price.'}</p>
-      </div>
-    )
-  }
+  if (!est.itemCount) return null
   const names = (items.data ?? []).filter((i) => counts[i.id] > 0).map((i) => `${i.name} × ${counts[i.id]}`)
   return (
     <div className="mt-4 flex items-center gap-3 rounded-xl border border-line p-3 sm:mt-5 sm:p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-canvas text-navy-700"><Shirt className="size-5" aria-hidden /></span>
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-bold tabular-nums">{est.itemCount} items · ≈ {kg(est.weightGrams)}</p>
-        <p className="text-navy-700">Estimated <span className="font-semibold tabular-nums">≈ {formatCurrency(est.pricePaise)}</span></p>
-        <p className="truncate text-navy-500">{names.join(', ')}</p>
+        <p className="text-navy-700">Estimated weight <span className="font-bold tabular-nums text-navy-900">≈ {kg(est.weightGrams)}</span></p>
+        <p className="text-navy-700">Estimated price <span className="font-bold tabular-nums text-navy-900">≈ {formatCurrency(est.pricePaise)}</span></p>
+        <p className="truncate text-xs text-navy-500">{est.itemCount} items · {names.join(', ')}</p>
       </div>
       <Button variant="ghost" size="sm" onClick={onEdit}><Pencil className="size-3.5" aria-hidden /> Edit</Button>
     </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { BellOff, CalendarClock, ChevronRight } from 'lucide-react'
+import { BellOff, CalendarClock, ChevronRight, QrCode } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader'
 import { PushToggle } from '../features/notifications/components/PushToggle'
 import { Card } from '../components/ui/Card'
@@ -57,12 +57,12 @@ export default function NotificationsPage() {
               <Card className="overflow-hidden p-1.5">
                 <ul>
                   {list.map((n) => {
-                    const Icon = n.kind === 'RESCHEDULED' ? CalendarClock : STATUS[n.status]?.icon
+                    const Icon = n.kind === 'RESCHEDULED' ? CalendarClock : n.kind === 'CONNECT_BAG' ? QrCode : STATUS[n.status]?.icon
                     const fresh = unreadOnOpen.current?.has(n.id)
                     return (
                       <li key={n.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(i++, 10) * 35}ms` }}>
                         <Link
-                          to={`/customer/orders/${n.orderId}/tracking`}
+                          to={n.kind === 'CONNECT_BAG' ? '/customer?connect=1' : `/customer/orders/${n.orderId}/tracking`}
                           className={cn('group flex items-center gap-3.5 rounded-xl px-3 py-3 transition hover:bg-canvas', fresh && 'bg-brand-50/60')}
                         >
                           <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', n.status === 'CANCELLED' ? 'bg-red-50 text-red-600' : n.status === 'DELIVERED' ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-50 text-brand-700')}>

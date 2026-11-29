@@ -46,8 +46,8 @@ function CameraScanner({ onResult, onUnavailable }) {
   )
 }
 
-/** Pop-up to scan the bag, with typing the code as a fallback. */
-function BagScanner({ open, onClose, onScanned }) {
+/** Pop-up to scan the bag, with typing the code as a fallback. `onCheck` asks the server about the code. */
+export function BagScanner({ open, onClose, onScanned, onCheck = api.checkBag, title = 'Scan your bag', description = 'Scan the QR sticker on your Wise Laundry bag to book with it.' }) {
   const [manual, setManual] = useState(false)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -62,10 +62,10 @@ function BagScanner({ open, onClose, onScanned }) {
     setChecking(true)
     setError('')
     try {
-      const res = await api.checkBag(raw)
-      onScanned(res.data.code)
+      const res = await onCheck(raw)
+      onScanned(res.data.code, res.data)
     } catch (err) {
-      setError(err.fields?.bagCode ? err.message : err.message || 'Could not check this bag.')
+      setError(err.message || 'Could not check this bag.')
       setChecking(false)
       setAttempt((n) => n + 1) // restart the camera for another try
     }
@@ -75,7 +75,7 @@ function BagScanner({ open, onClose, onScanned }) {
   const [onUnavailable] = useState(() => () => setManual(true))
 
   return (
-    <Modal open={open} onClose={onClose} title="Scan your bag" description="Scan the QR sticker on your Wise Laundry bag to book with it.">
+    <Modal open={open} onClose={onClose} title={title} description={description}>
       <div className="space-y-4">
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>}
         {open && !manual && !checking && <CameraScanner key={attempt} onResult={onResult} onUnavailable={onUnavailable} />}
@@ -112,17 +112,16 @@ export function BagStep({ bag, bagCode, onChange }) {
 
   if (bag.loading) return <Skeleton className="h-20 rounded-xl" />
 
-  if (!bag.data) {
+  if (bag.error) {
     return (
-      <div className="flex gap-3.5 rounded-xl border border-brand-200 bg-brand-50/60 p-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-700 text-white"><ShoppingBag className="size-5" aria-hidden /></span>
-        <div className="text-sm">
-          <p className="font-bold text-navy-900">Your first order? Just book.</p>
-          <p className="mt-0.5 text-navy-700">Our rider brings you a Wise Laundry bag at pickup and links it to your account. Next time, you'll scan that bag to book.</p>
-        </div>
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <span>We couldn’t check your bag. Check your connection and try again.</span>
+        <Button variant="secondary" size="sm" onClick={() => bag.reload()}>Try again</Button>
       </div>
     )
   }
+
+  if (!bag.data) return null // first order: no bag yet, the rider brings one
 
   const scanned = bagCode === bag.data.code
   return (
@@ -138,7 +137,7 @@ export function BagStep({ bag, bagCode, onChange }) {
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-sm text-navy-700">You have a Wise Laundry bag (<span className="font-semibold">{bag.data.code}</span>). Scan its QR to book with it.</p>
+          <p className="text-sm text-navy-700">Scan the QR on your Wise Laundry bag (<span className="font-semibold">{bag.data.code}</span>) to start your order.</p>
           <Button className="w-full sm:w-auto" onClick={() => setOpen(true)}><ScanLine className="size-4" aria-hidden /> Scan your bag</Button>
         </div>
       )}

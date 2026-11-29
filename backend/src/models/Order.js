@@ -163,6 +163,8 @@ const orderSchema = new mongoose.Schema(
     bag: {
       code: { type: String, default: null },
       needsNewBag: { type: Boolean, default: false },
+      // Set when a rider is assigned to a first order: the customer is asked to scan the bag the rider brings.
+      connectRequestedAt: { type: Date, default: null },
     },
     // Final bill, written by staff after weighing / counting.
     bill: {
@@ -277,7 +279,11 @@ const orderSchema = new mongoose.Schema(
         ret.estimate = ret.estimate?.weightGrams != null || ret.estimate?.itemCount != null
           ? { itemCount: ret.estimate.itemCount, weightGrams: ret.estimate.weightGrams, pricePaise: ret.estimate.pricePaise }
           : null
-        ret.bag = { code: ret.bag?.code || null, needsNewBag: Boolean(ret.bag?.needsNewBag) }
+        ret.bag = {
+          code: ret.bag?.code || null,
+          needsNewBag: Boolean(ret.bag?.needsNewBag),
+          connectRequestedAt: ret.bag?.connectRequestedAt ? new Date(ret.bag.connectRequestedAt).toISOString() : null,
+        }
         ret.updatedAt = ret.updatedAt ? ret.updatedAt.toISOString() : ret.createdAt ? ret.createdAt.toISOString() : new Date().toISOString()
         ret.createdAt = ret.createdAt ? ret.createdAt.toISOString() : new Date().toISOString()
         ret.pickupScheduledAt = ret.pickupScheduledAt ? ret.pickupScheduledAt.toISOString() : null

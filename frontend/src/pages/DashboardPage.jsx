@@ -5,6 +5,7 @@ import { useAuth } from '../features/auth/hooks/useAuth'
 import { useOrders } from '../features/orders/hooks/useOrders'
 import { isActive } from '../features/orders/components/OrderStatusBadge'
 import { LiveWashCard } from '../features/orders/components/LiveWashCard'
+import { ConnectBagCard } from '../features/orders/components/ConnectBag'
 import { useServices } from '../features/services/components/ServiceList'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -98,6 +99,7 @@ export default function DashboardPage() {
   const bills = list.filter((o) => o.bill).sort((a, b) => new Date(b.bill.finalizedAt) - new Date(a.bill.finalizedAt)).slice(0, 3)
   const toRate = list.filter((o) => o.currentStatus === 'DELIVERED' && !o.feedback).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0]
   const hasBag = Boolean(bag.data)
+  const waitingForBag = active.find((o) => o.bag?.needsNewBag && !o.bag?.code)
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -109,6 +111,10 @@ export default function DashboardPage() {
         <div className="space-y-6"><Skeleton className="h-52 rounded-3xl" /><Skeleton className="h-20 rounded-2xl" /><Skeleton className="h-12 rounded-2xl" /></div>
       ) : (
         <div className="space-y-6">
+          {waitingForBag && !hasBag && (
+            <div className="animate-fade-up"><ConnectBagCard order={waitingForBag} onLinked={() => { orders.reload({ silent: true }); bag.reload({ silent: true }) }} /></div>
+          )}
+
           <div className="animate-fade-up" style={{ animationDelay: '40ms' }}>
             <LiveWashCard orders={active} serviceOf={serviceOf} />
           </div>

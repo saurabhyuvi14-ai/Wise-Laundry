@@ -58,6 +58,16 @@ const STATUS_MESSAGE = {
   CANCELLED: 'Your pickup was cancelled.',
 }
 
+/** First order: the rider is bringing a new bag; ask the customer to scan it in the app. */
+export function notifyConnectBag(order) {
+  notifyUser(order.userId, {
+    title: 'Connect your Wise Laundry bag',
+    body: 'Your rider is bringing your bag. Scan its QR in the app to link it to your account.',
+    url: '/customer?connect=1',
+    tag: `bag-${order.reference}`,
+  }).catch(() => {})
+}
+
 /** Push an order's new status to its customer. Fire-and-forget; never blocks the request. */
 export function notifyOrderStatus(order) {
   const body = STATUS_MESSAGE[order.currentStatus]

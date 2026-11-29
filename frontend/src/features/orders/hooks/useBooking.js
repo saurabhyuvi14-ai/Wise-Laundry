@@ -37,9 +37,14 @@ export function useBooking() {
   const clothes = draft.clothes || {}
   const hasClothes = Object.values(clothes).some((n) => n > 0)
   // First order (no bag yet): nothing to scan. Repeat customers must scan their own bag.
-  const bagReady = !bag.loading && !bag.error && (!bag.data || draft.bagCode === bag.data.code)
-  const stepsDone = [bagReady, service && hasClothes, address, scheduled].filter(Boolean).length
-  const STEPS = 4
+  const hasBag = Boolean(bag.data)
+  const bagReady = !bag.loading && !bag.error && (!hasBag || draft.bagCode === bag.data.code)
+  // Returning customers scan their bag first; nothing else unlocks until they do.
+  const locked = !bagReady
+  const steps = [service && hasClothes, address, scheduled]
+  if (hasBag) steps.unshift(bagReady)
+  const stepsDone = steps.filter(Boolean).length
+  const STEPS = steps.length
 
   async function submit() {
     if (submitting || stepsDone < STEPS) return
@@ -80,7 +85,9 @@ export function useBooking() {
     scheduled,
     items,
     bag,
+    hasBag,
     bagReady,
+    locked,
     hasClothes,
     stepsDone,
     totalSteps: STEPS,

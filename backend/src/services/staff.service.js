@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto'
 import { Order } from '../models/Order.js'
 import { encrypt, decrypt } from '../utils/crypto.js'
 import { config } from '../config/env.js'
-import { notifyOrderStatus } from './push.service.js'
+import { notifyOrderStatus, notifyConnectBag } from './push.service.js'
 import { emailOrderDelivered } from './email.service.js'
 import { Service } from '../models/Service.js'
 import { User } from '../models/User.js'
@@ -262,7 +262,10 @@ export async function assignRider(idOrRef, { riderId }) {
     if (!rider) throw ApiError.badRequest('That person is not a rider.', { riderId: 'Pick a rider.' })
   }
   order.riderId = riderId || null
+  const firstOrder = order.bag?.needsNewBag && !order.bag?.code && order.currentStatus === 'BOOKED'
+  if (riderId && firstOrder && !order.bag.connectRequestedAt) order.bag.connectRequestedAt = new Date()
   await order.save()
+  if (riderId && firstOrder) notifyConnectBag(order)
   return order.toJSON()
 }
 
