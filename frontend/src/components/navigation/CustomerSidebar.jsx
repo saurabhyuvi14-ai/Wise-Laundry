@@ -32,7 +32,10 @@ export function activeNavItem(pathname) {
 
 /** Menu for each kind of account. Riders only get their jobs. */
 export function navFor(role) {
-  if (role === 'RIDER') return [{ to: '/staff', label: 'My jobs', icon: ClipboardList }]
+  if (role === 'RIDER') return [
+    { to: '/staff', label: 'My jobs', icon: ClipboardList },
+    { to: '/customer/profile', label: 'Profile', icon: UserRound },
+  ]
   if (!['STAFF', 'ADMIN'].includes(role)) return customerNav
   return [
     ...customerNav,
