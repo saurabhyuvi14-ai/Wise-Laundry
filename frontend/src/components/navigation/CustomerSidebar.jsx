@@ -32,7 +32,10 @@ export function activeNavItem(pathname) {
 
 /** Menu for each kind of account. Riders only get their jobs. */
 export function navFor(role) {
-  if (role === 'RIDER') return [{ to: '/staff', label: 'My jobs', icon: ClipboardList }]
+  if (role === 'RIDER') return [
+    { to: '/staff', label: 'My jobs', icon: ClipboardList },
+    { to: '/customer/profile', label: 'Profile', icon: UserRound },
+  ]
   if (!['STAFF', 'ADMIN'].includes(role)) return customerNav
   return [
     ...customerNav,
@@ -46,16 +49,19 @@ export function navFor(role) {
   ]
 }
 
-export function CustomerSidebar() {
+/**
+ * Everything below the logo: Book button, menu, Updates, Help and the account card.
+ * Shared by the desktop sidebar and the phone slide-out menu. `onNavigate` lets the
+ * phone menu close itself when an item is tapped.
+ */
+export function SidebarMenu({ onNavigate, className }) {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const current = activeNavItem(pathname)
   const isRider = user?.role === 'RIDER'
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
-      <Logo to={isRider ? '/staff' : '/customer'} className="px-3" />
-
+    <div className={cn('flex min-h-0 flex-1 flex-col', className)} onClick={(e) => e.target.closest('a') && onNavigate?.()}>
       {!isRider && <Link
         to={BOOK_PATH}
         aria-current={current === BOOK_PATH ? 'page' : undefined}
@@ -105,10 +111,22 @@ export function CustomerSidebar() {
             <span className="block truncate text-xs text-navy-500">{user?.email}</span>
           </span>
         </span>
-        <button onClick={logout} className="rounded-lg p-1.5 text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
+        <button onClick={() => { onNavigate?.(); logout() }} className="rounded-lg p-1.5 text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
           <LogOut className="size-4" />
         </button>
       </div>
+    </div>
+  )
+}
+
+export function CustomerSidebar() {
+  const { user } = useAuth()
+  const isRider = user?.role === 'RIDER'
+
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
+      <Logo to={isRider ? '/staff' : '/customer'} className="px-3" />
+      <SidebarMenu />
     </aside>
   )
 }
