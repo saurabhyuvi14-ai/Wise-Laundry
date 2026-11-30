@@ -20,6 +20,8 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(15 * 60 * 1000), // 15 mins
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(600),
   AUTH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(20),
+  // Max emails (login code / password reset) one IP can trigger per window. Keep low to curb inbox-flooding.
+  EMAIL_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(5),
   DEFAULT_SLOT_CAPACITY: z.coerce.number().default(60),
   // Customers can cancel or reschedule until this many minutes before the pickup window starts.
   // Final bill extras (all off by default; amounts in paise, e.g. 4900 = ₹49).

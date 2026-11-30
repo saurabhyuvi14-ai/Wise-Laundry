@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, MapPin, UserRound, Plus, LogOut, Scale, LifeBuoy, ClipboardList, Users, Gauge, Tags } from 'lucide-react'
+import { LayoutDashboard, Package, MapPin, UserRound, Plus, LogOut, Scale, LifeBuoy, ClipboardList, Users, Gauge, Tags, Navigation } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Logo } from './Navbar'
 import { useAuth } from '../../features/auth/hooks/useAuth'
@@ -22,6 +22,7 @@ export function activeNavItem(pathname) {
   if (pathname.startsWith('/customer/profile')) return '/customer/profile'
   if (pathname.startsWith(BOOK_PATH)) return BOOK_PATH
   if (pathname === '/customer' || pathname === '/customer/') return '/customer'
+  if (pathname.startsWith('/staff/run')) return '/staff/run'
   if (pathname.startsWith('/staff/dashboard')) return '/staff/dashboard'
   if (pathname.startsWith('/staff/bill')) return '/staff/bill'
   if (pathname.startsWith('/staff/services')) return '/staff/services'
@@ -33,6 +34,7 @@ export function activeNavItem(pathname) {
 /** Menu for each kind of account. Riders only get their jobs. */
 export function navFor(role) {
   if (role === 'RIDER') return [
+    { to: '/staff/run', label: 'My run', icon: Navigation },
     { to: '/staff', label: 'My jobs', icon: ClipboardList },
     { to: '/customer/profile', label: 'Profile', icon: UserRound },
   ]

@@ -5,6 +5,28 @@
 
 ---
 
+## 30 Nov 2026 — Security: tighter email rate limit
+
+**Branch:** `feature/security-hardening` (backend only)
+
+- Added a dedicated **`emailLimiter`** (default **5 requests / 15 min per IP**, env `EMAIL_RATE_LIMIT_MAX_REQUESTS`) on the two email-sending routes — `POST /auth/email/request` (login code) and `POST /auth/forgot-password` — so they can't be abused to flood someone's inbox or burn the email quota. Other auth routes keep the looser `authLimiter` (20 / 15 min).
+- Audited the profile update (`PATCH /users/me`): already safe — `role` is blocked in the schema and the controller only writes `fullName`/`phone`, so a user can't escalate to admin. No change needed.
+- **Important:** `express-rate-limit` is in-memory, so on Vercel serverless it only bites on a warm instance. Real rate limiting + DDoS protection must come from **Cloudflare** in front of the domain (see the security checklist). This limiter is defense-in-depth, not the main wall.
+
+---
+
+## 29 Nov 2026 — Rider ordered run (pickup/drop route)
+
+**Branch:** `feature/rider-run`
+
+- New rider-only **My run** screen (`/staff/run`): the day's pickups and drops combined into one **numbered, ordered sequence** to drive, each stop with a **Navigate** (Google Maps) and **Call** button, the pickup window, and address. Riders mark steps done in the existing jobs list; this is the "where next" view.
+- **Ordering:** server builds a **nearest-neighbour route** from the laundry's area centre (`SERVICE_AREA_CENTER_*`), using each stop's saved coordinates; stops without coordinates fall to the end in time order.
+- **Backend:** `rider.service.js` `getRiderRun` (only the caller's own `BOOKED` pickups ≤ today and their `OUT_FOR_DELIVERY` drops), `GET /staff/run`.
+- **Frontend:** `RiderRunPage.jsx`, `staffRun` in api-client, route, rider sidebar links (My run + My jobs), and a **My run** shortcut in the mobile top bar so riders can reach it on the phone.
+- Tests: `tests/rider-run.test.js` (own pickups + drops only, another rider's jobs excluded, numbered sequence, empty run, customer gets 403).
+
+---
+
 ## 29 Nov 2026 — Forgot / reset password
 
 **Branch:** `feature/forgot-password`

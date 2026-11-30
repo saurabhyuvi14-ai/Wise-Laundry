@@ -2,11 +2,20 @@ import * as staffService from '../services/staff.service.js'
 import * as paymentService from '../services/payment.service.js'
 import * as dashboardService from '../services/dashboard.service.js'
 import * as catalogService from '../services/catalog.service.js'
+import * as riderService from '../services/rider.service.js'
 import { saveBillSchema, advanceStatusSchema, assignRiderSchema, setRoleSchema, setPaymentSchema, createServiceSchema, updateServiceSchema, validate } from '../utils/validation.js'
 
 export async function getDashboard(req, res, next) {
   try {
     return res.json({ data: await dashboardService.getDashboard({ day: req.query.day }) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getRun(req, res, next) {
+  try {
+    return res.json({ data: await riderService.getRiderRun(req.user, { day: req.query.day }) })
   } catch (err) {
     next(err)
   }

@@ -56,6 +56,7 @@ const routes = [
     element: <CustomerLayout />,
     children: [
       { index: true, element: page(() => import('../pages/StaffWorkPage')) },
+      { path: 'run', element: page(() => import('../pages/RiderRunPage')) },
       { path: 'dashboard', element: page(() => import('../pages/StaffDashboardPage')) },
       { path: 'bill', element: page(() => import('../pages/StaffBillingPage')) },
       { path: 'services', element: page(() => import('../pages/ManageServicesPage')) },
