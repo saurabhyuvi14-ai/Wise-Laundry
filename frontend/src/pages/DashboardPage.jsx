@@ -84,7 +84,7 @@ export default function DashboardPage() {
   const { user } = useAuth()
   const orders = useOrders({ status: 'all', pageSize: 50 })
   const services = useServices()
-  const bag = useApi(() => api.myBag(), [])
+  const bag = useApi(() => api.myBag().catch((err) => { if (err.status === 404) return { data: null }; throw err }), [])
 
   const list = orders.data ?? []
   // Orders being worked on first (most recently updated), then booked pickups by date.

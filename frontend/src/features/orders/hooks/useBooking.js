@@ -6,6 +6,7 @@ import { useBookingDraft } from '../../../context/BookingContext'
 import { useToast } from '../../../components/feedback/Toast'
 import { SLOT_HOURS, toPickupIso } from '../components/PickupSchedule'
 import { api, useApi } from '../../../services/api-client'
+import { FALLBACK_ITEMS } from '../clothingItems'
 
 /**
  * Booking flow state: catalogue + saved addresses + unsent draft + submit.
@@ -17,8 +18,10 @@ export function useBooking() {
   const { draft, update, clear } = useBookingDraft()
   const services = useServices()
   const addresses = useAddresses()
-  const items = useApi(() => api.listItems(), [])
-  const bag = useApi(() => api.myBag(), [])
+  // Never leave the clothes pop-up empty: fall back to the built-in list if the server's can't load.
+  const items = useApi(() => api.listItems().then((res) => (res?.data?.length ? res : { data: FALLBACK_ITEMS })).catch(() => ({ data: FALLBACK_ITEMS })), [])
+  // A server without bag support answers 404: treat that as "no bag yet" (first-order flow).
+  const bag = useApi(() => api.myBag().catch((err) => { if (err.status === 404) return { data: null }; throw err }), [])
   const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
 
@@ -38,7 +41,8 @@ export function useBooking() {
   const hasClothes = Object.values(clothes).some((n) => n > 0)
   // First order (no bag yet): nothing to scan. Repeat customers must scan their own bag.
   const hasBag = Boolean(bag.data)
-  const bagReady = !bag.loading && !bag.error && (!hasBag || draft.bagCode === bag.data.code)
+  // If the bag check fails, don't block booking: the server still checks the bag when the order is placed.
+  const bagReady = !bag.loading && (Boolean(bag.error) || !hasBag || draft.bagCode === bag.data.code)
   // Returning customers scan their bag first; nothing else unlocks until they do.
   const locked = !bagReady
   const steps = [service && hasClothes, address, scheduled]

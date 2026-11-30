@@ -114,8 +114,8 @@ export function BagStep({ bag, bagCode, onChange }) {
 
   if (bag.error) {
     return (
-      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        <span>We couldn’t check your bag. Check your connection and try again.</span>
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <span>We couldn’t check your bag right now. You can still book; tap Try again to scan it.</span>
         <Button variant="secondary" size="sm" onClick={() => bag.reload()}>Try again</Button>
       </div>
     )
