@@ -292,7 +292,7 @@ export function AddressForm({ initial, detectedLocation, onSubmit, onCancel, sav
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" loading={saving}>Save address</Button>
+        <Button type="submit" loading={saving} disabled={Boolean(serviceAreaWarning)}>Save address</Button>
       </div>
     </form>
   )

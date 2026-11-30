@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
 import { Address } from '../src/models/Address.js'
+import { User } from '../src/models/User.js'
 
 describe('Address Management & Field Encryption', () => {
   let server
@@ -127,6 +128,39 @@ describe('Address Management & Field Encryption', () => {
     const listBRes = await fetch(`${baseUrl}/addresses`, { headers: { cookie: userBCookie } })
     const listBJson = await listBRes.json()
     assert.equal(listBJson.data.length, 0)
+  })
+
+  test('flags each address serviceable or not so the booking page can block early', async () => {
+    const cookie = await registerAndGetCookie('svc_area@example.com')
+
+    // In-area address (pinned on the service centre) comes back serviceable.
+    const inArea = await fetch(`${baseUrl}/addresses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie, 'x-test-bypass-csrf': '1' },
+      body: JSON.stringify({
+        label: 'HOME', recipientName: 'In Area', phone: '9876543210',
+        addressLine1: 'A101', addressLine2: 'MG Road', city: 'Bengaluru', postalCode: '560001',
+        coordinates: { lat: 12.9716, lng: 77.5946 },
+      }),
+    })
+    const inAreaJson = await inArea.json()
+    assert.equal(inArea.status, 201)
+    assert.equal(inAreaJson.data.serviceable, true)
+
+    // A far-away address can't be created through the API (it's rejected), so insert one
+    // straight into the DB to prove the list flags it as not serviceable.
+    const user = await User.findOne({ email: 'svc_area@example.com' })
+    const far = new Address({
+      userId: user._id, label: 'OTHER', recipientName: 'Far Away', phone: '9876543210',
+      city: 'Delhi', postalCode: '110001',
+    })
+    far.setSensitiveData({ addressLine1: 'Far 1', addressLine2: 'Connaught Place', instructions: '', coordinates: { lat: 28.6139, lng: 77.209 } })
+    await far.save()
+
+    const listRes = await fetch(`${baseUrl}/addresses`, { headers: { cookie } })
+    const listJson = await listRes.json()
+    const farJson = listJson.data.find((a) => a.recipientName === 'Far Away')
+    assert.equal(farJson.serviceable, false)
   })
 })
 

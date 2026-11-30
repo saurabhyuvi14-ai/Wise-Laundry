@@ -16,8 +16,8 @@ function Row({ label, value, muted }) {
   )
 }
 
-export function BookingSummary({ service, express, address, date, slotHour, bag, bagReady, items, clothes, stepsDone, totalSteps, submitting, onSubmit }) {
-  const ready = stepsDone === totalSteps
+export function BookingSummary({ service, express, address, date, slotHour, bag, bagReady, items, clothes, stepsDone, totalSteps, addressServiceable = true, submitting, onSubmit }) {
+  const ready = stepsDone === totalSteps && addressServiceable
   const est = estimateClothes(service, items.data ?? [], clothes, express)
   const scheduled = date && slotHour != null
   return (
@@ -59,7 +59,7 @@ export function BookingSummary({ service, express, address, date, slotHour, bag,
         {!submitting && <ArrowRight className="size-4" />}
       </Button>
       <p className="mt-3 text-center text-xs text-navy-500">
-        {ready ? 'Review your details before booking.' : 'Complete the steps to book.'}
+        {!addressServiceable ? 'This pickup address is outside our service area.' : ready ? 'Review your details before booking.' : 'Complete the steps to book.'}
       </p>
     </aside>
   )

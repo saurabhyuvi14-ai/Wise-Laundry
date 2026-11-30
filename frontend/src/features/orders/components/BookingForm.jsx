@@ -37,7 +37,7 @@ export function BookingStep({ number, title, optional, done, children, action })
 }
 
 export function BookingForm() {
-  const { draft, update, services, addresses, reloadAddresses, service, address, scheduled, items, bag, hasBag, bagReady, locked, hasClothes, stepsDone, totalSteps, submitting, errors, submit } = useBooking()
+  const { draft, update, services, addresses, reloadAddresses, service, address, addressServiceable, scheduled, items, bag, hasBag, bagReady, locked, hasClothes, stepsDone, totalSteps, submitting, errors, submit } = useBooking()
   const [pickerOpen, setPickerOpen] = useState(false)
   const express = Boolean(draft.express && service?.express)
 
@@ -100,6 +100,11 @@ export function BookingForm() {
                 onReloadAddresses={reloadAddresses}
                 error={errors.addressId}
               />
+              {!addressServiceable && (
+                <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">
+                  Not serviceable at the moment — we only cover Bengaluru (560xxx). Pick or add an address inside our area to book.
+                </p>
+              )}
             </BookingStep>
 
             <BookingStep number={first + 2} title="Pickup window" done={scheduled}>
@@ -134,6 +139,7 @@ export function BookingForm() {
           clothes={draft.clothes || {}}
           stepsDone={stepsDone}
           totalSteps={totalSteps}
+          addressServiceable={addressServiceable}
           submitting={submitting}
           onSubmit={submit}
         />

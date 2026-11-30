@@ -32,3 +32,5 @@ Thumbs.db
 # FerretDB local telemetry
 state.json
 **/state.json
+.vercel
+.env*

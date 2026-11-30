@@ -33,6 +33,8 @@ export function useBooking() {
 
   const service = services.data?.find((s) => s.id === draft.serviceId)
   const address = addresses.data?.find((a) => a.id === draft.addressId)
+  // A saved address outside our area blocks booking right here, not at submit.
+  const addressServiceable = !address || address.serviceable !== false
   const scheduled = Boolean(draft.date && draft.slotHour != null)
   const clothes = draft.clothes || {}
   const hasClothes = Object.values(clothes).some((n) => n > 0)
@@ -47,7 +49,7 @@ export function useBooking() {
   const STEPS = steps.length
 
   async function submit() {
-    if (submitting || stepsDone < STEPS) return
+    if (submitting || stepsDone < STEPS || !addressServiceable) return
     setSubmitting(true)
     setErrors({})
     try {
@@ -82,6 +84,7 @@ export function useBooking() {
     reloadAddresses: addresses.reload,
     service,
     address,
+    addressServiceable,
     scheduled,
     items,
     bag,

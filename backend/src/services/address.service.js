@@ -1,11 +1,23 @@
 import { Address } from '../models/Address.js'
 import { enforceOwnership } from '../middleware/auth.js'
 import { ApiError } from '../utils/errors.js'
-import { assertServiceArea } from './location.service.js'
+import { assertServiceArea, checkServiceArea } from './location.service.js'
+
+// Tell the booking page whether an address is inside the service area, so the
+// customer is warned when they pick it, not only when they press Book pickup.
+function withServiceable(address) {
+  const json = address.toJSON()
+  const { supported } = checkServiceArea({
+    coordinates: json.coordinates,
+    city: json.city,
+    postalCode: json.postalCode,
+  })
+  return { ...json, serviceable: supported }
+}
 
 export async function listAddresses(userId) {
   const list = await Address.find({ userId }).sort({ isDefault: -1, createdAt: -1 })
-  return list.map((a) => a.toJSON())
+  return list.map(withServiceable)
 }
 
 export async function createAddress(userId, data) {
@@ -45,7 +57,7 @@ export async function createAddress(userId, data) {
   })
 
   await address.save()
-  return address.toJSON()
+  return withServiceable(address)
 }
 
 export async function updateAddress(userId, addressId, data) {
@@ -97,7 +109,7 @@ export async function updateAddress(userId, addressId, data) {
   })
 
   await address.save()
-  return address.toJSON()
+  return withServiceable(address)
 }
 
 export async function deleteAddress(userId, addressId) {
