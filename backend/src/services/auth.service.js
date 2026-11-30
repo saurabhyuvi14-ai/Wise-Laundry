@@ -3,6 +3,7 @@ import { config } from '../config/env.js'
 import { User } from '../models/User.js'
 import { Session } from '../models/Session.js'
 import { EmailLoginCode } from '../models/EmailLoginCode.js'
+import { LoginAttempt } from '../models/LoginAttempt.js'
 import { ApiError } from '../utils/errors.js'
 import { generateSecureToken, hashToken } from '../utils/crypto.js'
 import { verifyGoogleCredential } from './google.service.js'
@@ -13,6 +14,32 @@ const RESEND_COOLDOWN_MS = 45 * 1000 // wait 45s between code requests
 const MAX_TRIES = 5 // wrong guesses allowed before the code is burned
 
 const sixDigitCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
+
+// --- Brute-force lockout for password login ---
+// After too many wrong passwords we lock the account for a short while. The count
+// lives in MongoDB so it survives serverless cold starts, unlike an in-memory limiter.
+async function assertNotLockedOut(email) {
+  const key = String(email).toLowerCase().trim()
+  const record = await LoginAttempt.findOne({ email: key })
+  if (record?.lockedUntil && record.lockedUntil > new Date()) {
+    const minutes = Math.ceil((record.lockedUntil - Date.now()) / 60000)
+    throw ApiError.rateLimited(`Too many wrong attempts. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`)
+  }
+}
+
+async function recordFailedLogin(email) {
+  const key = String(email).toLowerCase().trim()
+  const record = await LoginAttempt.findOneAndUpdate({ email: key }, { $inc: { fails: 1 } }, { upsert: true, new: true })
+  if (record.fails >= config.LOGIN_MAX_FAILED_ATTEMPTS) {
+    record.lockedUntil = new Date(Date.now() + config.LOGIN_LOCKOUT_MINUTES * 60 * 1000)
+    record.fails = 0 // start the next window fresh once the lock lifts
+    await record.save()
+  }
+}
+
+async function clearFailedLogins(email) {
+  await LoginAttempt.deleteOne({ email: String(email).toLowerCase().trim() })
+}
 
 export async function registerUser({ fullName, email, phone, password, req }) {
   const existing = await User.findOne({ email })
@@ -41,16 +68,21 @@ export async function registerUser({ fullName, email, phone, password, req }) {
 }
 
 export async function loginUser({ email, password, req }) {
+  await assertNotLockedOut(email)
+
   const user = await User.findOne({ email })
   if (!user) {
+    await recordFailedLogin(email)
     throw ApiError.badRequest('Invalid email or password.')
   }
 
   const valid = await user.verifyPassword(password)
   if (!valid) {
+    await recordFailedLogin(email)
     throw ApiError.badRequest('Invalid email or password.')
   }
 
+  await clearFailedLogins(email)
   const { rawToken } = await Session.createSession(user._id, req)
   return { user, rawToken }
 }
