@@ -13,6 +13,9 @@ import { emailOrderBooked } from './email.service.js'
 import { assertWindowStart, deliveryWindowAfter, WINDOW_HOURS } from './pickupWindows.js'
 import { resolveBookingBag } from './bag.service.js'
 import { LaundryItem } from '../models/LaundryItem.js'
+import { getSettings, bookingCutoffMinutes } from './settings.service.js'
+import { routeNewOrder } from './routing.service.js'
+import { logActivity } from './activity.service.js'
 
 /**
  * Turn the customer's clothes list into an estimate. Weights come from our item list,
@@ -81,6 +84,7 @@ export async function createOrder(userId, data, idempotencyKey) {
     enforceOwnership(address.userId, userId)
 
     const addressSnapshot = address.getDecryptedSnapshot()
+    await getSettings() // admin's radius and cut-off
     assertServiceArea({
       coordinates: addressSnapshot.coordinates,
       city: addressSnapshot.city,
@@ -100,6 +104,9 @@ export async function createOrder(userId, data, idempotencyKey) {
     // 3. Atomically validate and reserve pickup slot capacity
     const pickupDate = new Date(data.pickupScheduledAt)
     assertWindowStart(pickupDate)
+    if (pickupDate.getTime() - Date.now() < bookingCutoffMinutes() * 60000) {
+      throw ApiError.badRequest('Booking for this window has closed. Pick the next one.', { pickupScheduledAt: 'Too late for this window.' })
+    }
     dateStr = pickupDate.toISOString().split('T')[0]
     slotHour = pickupDate.getUTCHours()
     await reserveSlot(dateStr, slotHour)
@@ -110,6 +117,9 @@ export async function createOrder(userId, data, idempotencyKey) {
     const nextRefNum = 1001 + orderCount
     const reference = `WL-${nextRefNum}`
     const orderIdString = `order_${nextRefNum}`
+
+    // Which partner laundry does it (blocks of 50, alternating by day).
+    const route = await routeNewOrder()
 
     // 5. Build order with encrypted sensitive address snapshot and initial status history
     const order = new Order({
@@ -132,7 +142,9 @@ export async function createOrder(userId, data, idempotencyKey) {
       pickupSlotHours: WINDOW_HOURS,
       bookedItems: lines,
       estimate: estimate || undefined,
-      bag,
+      bag: { ...bag, firstBag: bag.needsNewBag },
+      laundryId: route.laundryId,
+      routing: route.routing,
       idempotencyKey: idempotencyKey || undefined,
       currentStatus: 'BOOKED',
       statusHistory: [
@@ -149,6 +161,7 @@ export async function createOrder(userId, data, idempotencyKey) {
     order.setEncryptedInstructions(data.instructions)
 
     await order.save()
+    logActivity(null, 'ORDER_BOOKED', { reference, laundryId: route.laundryId, detail: `${service.name} · booked by customer` })
     emailOrderBooked(order) // best-effort confirmation email
     return order.toJSON()
   } catch (err) {

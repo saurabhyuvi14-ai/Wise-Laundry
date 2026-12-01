@@ -1,4 +1,5 @@
 import { Phone, Bike } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Card } from '../../../components/ui/Card'
 import { Button } from '../../../components/ui/Button'
 
@@ -27,14 +28,22 @@ export function RiderCard({ rider, status }) {
   )
 }
 
-/** The 4-digit code the customer reads out to the rider at delivery. */
-export function DeliveryCode({ code }) {
+/** What the delivery QR holds. The rider's scanner reads the order number and code from it. */
+export const deliveryQrText = (reference, code) => `WLD:${reference}:${code}`
+
+/** The QR (and 4-digit code) the customer shows the rider when the clothes are handed over. */
+export function DeliveryCode({ code, reference }) {
   if (!code) return null
   return (
-    <Card className="animate-fade-up border-amber-200 bg-amber-50/60 p-5 text-center">
-      <p className="text-sm font-semibold text-amber-900">Delivery code</p>
-      <p className="mt-1 font-mono text-4xl font-extrabold tracking-[0.35em] text-navy-900" aria-label={`Delivery code ${code.split('').join(' ')}`}>{code}</p>
-      <p className="mt-2 text-sm text-navy-700">Tell this to the rider when they hand over your clothes. Don't share it before.</p>
+    <Card className="flex animate-fade-up items-center gap-4 border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+      <span className="shrink-0 rounded-xl bg-white p-2 shadow-soft">
+        <QRCodeSVG value={deliveryQrText(reference, code)} size={112} marginSize={0} title={`Delivery QR for ${reference}`} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-amber-900">Show this to your rider</p>
+        <p className="mt-0.5 text-sm text-navy-700">They scan it when they hand over your clothes. Can't scan? Tell them the code:</p>
+        <p className="mt-1 font-mono text-2xl font-extrabold tracking-[0.3em] text-navy-900" aria-label={`Delivery code ${code.split('').join(' ')}`}>{code}</p>
+      </div>
     </Card>
   )
 }

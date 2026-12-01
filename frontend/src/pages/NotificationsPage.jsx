@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { BellOff, CalendarClock, ChevronRight, QrCode } from 'lucide-react'
+import { AlertTriangle, BellOff, CalendarClock, ChevronRight, QrCode } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader'
 import { PushToggle } from '../features/notifications/components/PushToggle'
 import { Card } from '../components/ui/Card'
@@ -57,7 +57,7 @@ export default function NotificationsPage() {
               <Card className="overflow-hidden p-1.5">
                 <ul>
                   {list.map((n) => {
-                    const Icon = n.kind === 'RESCHEDULED' ? CalendarClock : n.kind === 'CONNECT_BAG' ? QrCode : STATUS[n.status]?.icon
+                    const Icon = n.kind === 'RESCHEDULED' ? CalendarClock : n.kind === 'CONNECT_BAG' ? QrCode : n.kind === 'PICKUP_MISMATCH' ? AlertTriangle : STATUS[n.status]?.icon
                     const fresh = unreadOnOpen.current?.has(n.id)
                     return (
                       <li key={n.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(i++, 10) * 35}ms` }}>

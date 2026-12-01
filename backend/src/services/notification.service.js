@@ -11,7 +11,7 @@ const MAX_ITEMS = 40
 export async function listNotifications(user) {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000)
   const orders = await Order.find({ userId: user._id, updatedAt: { $gte: since } })
-    .select('orderIdString reference items statusHistory scheduleHistory bag')
+    .select('orderIdString reference items statusHistory scheduleHistory bag pickupCheck')
     .sort({ updatedAt: -1 })
     .limit(50)
     .lean()
@@ -26,6 +26,10 @@ export async function listNotifications(user) {
     }
     if (o.bag?.connectRequestedAt && o.bag.needsNewBag && !o.bag.code && o.bag.connectRequestedAt >= since) {
       items.push({ ...base, id: `${base.orderId}:CONNECT_BAG`, kind: 'CONNECT_BAG', status: 'BOOKED', note: '', at: o.bag.connectRequestedAt })
+    }
+    // The rider counted fewer or more clothes than the customer listed.
+    if (o.pickupCheck?.at && o.pickupCheck.matched === false && o.pickupCheck.at >= since) {
+      items.push({ ...base, id: `${base.orderId}:PICKUP_MISMATCH`, kind: 'PICKUP_MISMATCH', status: 'PICKED_UP', note: o.pickupCheck.note || '', counted: o.pickupCheck.countedCount, expected: o.pickupCheck.expectedCount, at: o.pickupCheck.at })
     }
     for (const r of o.scheduleHistory || []) {
       if (!r.changedAt || r.changedAt < since) continue

@@ -91,7 +91,7 @@ export default function LiveTrackingPage() {
         </Card>
 
         <RiderCard rider={t.rider} status={t.currentStatus} />
-        <DeliveryCode code={t.deliveryCode} />
+        <DeliveryCode code={t.deliveryCode} reference={t.reference} />
         <CustomerPayment order={{ ...t, id: t.orderId }} onPaid={() => tracking.refresh()} />
 
         <Card className="px-1 py-5 min-[360px]:px-2 sm:px-8 sm:py-8">

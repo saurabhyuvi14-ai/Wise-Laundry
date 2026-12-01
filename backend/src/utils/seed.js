@@ -1,6 +1,7 @@
 import { Service } from '../models/Service.js'
 import { LaundryItem } from '../models/LaundryItem.js'
 import { logger } from '../config/logger.js'
+import { Laundry } from '../models/Laundry.js'
 
 export const DEFAULT_SERVICES = [
   {
@@ -51,7 +52,17 @@ export const DEFAULT_ITEMS = [
   { itemId: 'other', name: 'Other', avgWeightGrams: 300, sort: 9 },
 ]
 
+// Two partner laundries to start with; the admin can rename them or add more.
+export const DEFAULT_LAUNDRIES = [
+  { code: 'L1', name: 'Laundry 1', sort: 1 },
+  { code: 'L2', name: 'Laundry 2', sort: 2 },
+]
+
 export async function seedInitialServices() {
+  if ((await Laundry.countDocuments()) === 0) {
+    await Laundry.insertMany(DEFAULT_LAUNDRIES)
+    logger.info('Default partner laundries seeded into database')
+  }
   const count = await Service.countDocuments()
   if (count === 0) {
     await Service.insertMany(DEFAULT_SERVICES)

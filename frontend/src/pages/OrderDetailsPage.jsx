@@ -22,6 +22,7 @@ import { ExpressSwitch } from '../features/orders/components/ExpressSwitch'
 import { RiderCard, DeliveryCode } from '../features/orders/components/RiderCard'
 import { CustomerPayment } from '../features/orders/components/Payment'
 import { BookedClothes } from '../features/orders/components/BookedClothes'
+import { OrderProof } from '../features/orders/components/OrderProof'
 
 const unitWord = { KG: 'kg', PIECE: 'items' }
 
@@ -66,7 +67,7 @@ export default function OrderDetailsPage() {
       <div className="grid animate-fade-up gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-3 sm:space-y-5">
           <RiderCard rider={order.rider} status={order.currentStatus} />
-          <DeliveryCode code={order.deliveryCode} />
+          <DeliveryCode code={order.deliveryCode} reference={order.reference} />
           <CustomerPayment order={order} onPaid={onChanged} />
           <OrderFeedback order={order} onSaved={onChanged} />
           <Card className="flex items-center gap-4 border-brand-200 bg-brand-50/40 p-4 sm:p-5">
@@ -82,7 +83,7 @@ export default function OrderDetailsPage() {
           {(order.bookedItems?.length > 0 || order.estimate || order.bag?.code || order.bag?.needsNewBag) && (
             <Card>
               <CardHeader icon={Shirt} title="Your clothes & weight" />
-              <CardBody><BookedClothes order={order} /></CardBody>
+              <CardBody className="space-y-4"><BookedClothes order={order} /><OrderProof order={order} /></CardBody>
             </Card>
           )}
 

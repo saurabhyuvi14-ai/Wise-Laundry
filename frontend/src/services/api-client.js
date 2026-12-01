@@ -123,6 +123,9 @@ export const laundryApi = {
 
 export const api = laundryApi
 
+/** Address of an order's proof photo: kind is 'pickup' (rider at the door) or 'scale' (laundry). */
+export const orderPhotoUrl = (id, kind) => `${BASE_URL}/orders/${encodeURIComponent(id)}/photos/${kind}`
+
 /** Fetch an order's PDF invoice and save it to the device. Throws ApiError on failure. */
 export async function downloadInvoice(id, reference) {
   const res = await fetch(`${BASE_URL}/orders/${encodeURIComponent(id)}/invoice`, { credentials: 'include' })

@@ -54,6 +54,12 @@ const statusHistorySchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    // Team member who made the change (none for customer / system changes).
+    by: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   { _id: false },
 )
@@ -165,6 +171,39 @@ const orderSchema = new mongoose.Schema(
       needsNewBag: { type: Boolean, default: false },
       // Set when a rider is assigned to a first order: the customer is asked to scan the bag the rider brings.
       connectRequestedAt: { type: Date, default: null },
+      // True for a customer's first order (the rider brings a new bag), even after the bag is linked.
+      firstBag: { type: Boolean, default: false },
+    },
+    // Which partner laundry does this order, and where it fell in the day's block routing.
+    laundryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Laundry', default: null, index: true },
+    routing: {
+      day: { type: String, default: null }, // YYYY-MM-DD (India time) the order was booked
+      seq: { type: Number, default: null }, // nth order that day
+      movedBy: { type: String, default: null }, // admin who moved it to another laundry
+    },
+    // Rider's check at the door: clothes counted against what the customer listed, with a photo.
+    pickupCheck: {
+      expectedCount: { type: Number, default: null },
+      countedCount: { type: Number, default: null },
+      matched: { type: Boolean, default: null },
+      note: { type: String, default: '' },
+      photoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Photo', default: null },
+      riderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      at: { type: Date, default: null },
+      resolvedAt: { type: Date, default: null }, // admin cleared the mismatch alert
+      resolvedBy: { type: String, default: null },
+    },
+    // Rider dropped the picked-up bag at the laundry (before the laundry scans it in).
+    handover: {
+      droppedAt: { type: Date, default: null },
+    },
+    // Laundry intake: bag scanned, weighed on the scale with a photo.
+    intake: {
+      weightKg: { type: Number, default: null },
+      count: { type: Number, default: null },
+      photoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Photo', default: null },
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      at: { type: Date, default: null },
     },
     // Final bill, written by staff after weighing / counting.
     bill: {
@@ -284,6 +323,27 @@ const orderSchema = new mongoose.Schema(
           needsNewBag: Boolean(ret.bag?.needsNewBag),
           connectRequestedAt: ret.bag?.connectRequestedAt ? new Date(ret.bag.connectRequestedAt).toISOString() : null,
         }
+        ret.bag.firstBag = Boolean(ret.bag && doc.bag?.firstBag)
+        // Proof the customer can see: the count at their door and the weight at the laundry.
+        ret.pickupCheck = ret.pickupCheck?.at
+          ? {
+              expectedCount: ret.pickupCheck.expectedCount,
+              countedCount: ret.pickupCheck.countedCount,
+              matched: ret.pickupCheck.matched,
+              note: ret.pickupCheck.note || '',
+              hasPhoto: Boolean(ret.pickupCheck.photoId),
+              at: ret.pickupCheck.at.toISOString(),
+            }
+          : null
+        ret.intake = ret.intake?.at
+          ? {
+              weightKg: ret.intake.weightKg,
+              count: ret.intake.count,
+              hasPhoto: Boolean(ret.intake.photoId),
+              at: ret.intake.at.toISOString(),
+            }
+          : null
+        ret.statusHistory = (ret.statusHistory || []).map(({ status, changedAt, note }) => ({ status, changedAt, note }))
         ret.updatedAt = ret.updatedAt ? ret.updatedAt.toISOString() : ret.createdAt ? ret.createdAt.toISOString() : new Date().toISOString()
         ret.createdAt = ret.createdAt ? ret.createdAt.toISOString() : new Date().toISOString()
         ret.pickupScheduledAt = ret.pickupScheduledAt ? ret.pickupScheduledAt.toISOString() : null
@@ -348,6 +408,9 @@ const orderSchema = new mongoose.Schema(
         delete ret.orderIdString
         delete ret.instructionsEncrypted
         delete ret.riderId
+        delete ret.laundryId
+        delete ret.routing
+        delete ret.handover
         delete ret.deliveryCodeEncrypted
         delete ret.deliveryCodeTries
         return ret

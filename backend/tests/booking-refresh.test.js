@@ -78,7 +78,7 @@ describe('Customer booking: area, windows, clothes and bags', () => {
     const { data } = await res.json()
     assert.deepEqual(data.estimate, { itemCount: 6, weightGrams: 2000, pricePaise: 12000 })
     assert.equal(data.bookedItems.length, 2)
-    assert.deepEqual(data.bag, { code: null, needsNewBag: true, connectRequestedAt: null })
+    assert.deepEqual(data.bag, { code: null, needsNewBag: true, connectRequestedAt: null, firstBag: true })
 
     const bad = await book(cookie, address, { bookedItems: [{ itemId: 'spaceship', count: 1 }] })
     assert.equal(bad.status, 400)
@@ -99,7 +99,7 @@ describe('Customer booking: area, windows, clothes and bags', () => {
 
     const res = await book(cookie, address, { bagCode: 'WL-B-0142' })
     assert.equal(res.status, 201)
-    assert.deepEqual((await res.json()).data.bag, { code: 'WL-B-0142', needsNewBag: false, connectRequestedAt: null })
+    assert.deepEqual((await res.json()).data.bag, { code: 'WL-B-0142', needsNewBag: false, connectRequestedAt: null, firstBag: false })
   })
 
   test('first order: rider assigned asks the customer to connect the bag, and scanning links it to that order', async () => {
