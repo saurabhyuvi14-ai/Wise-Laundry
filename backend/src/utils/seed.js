@@ -13,7 +13,7 @@ export const DEFAULT_SERVICES = [
     unitPricePaise: 6000,
     turnaroundHours: 48,
     active: true,
-    stages: ['BOOKED', 'PICKED_UP', 'RECEIVED', 'WASHING', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+    stages: ['BOOKED', 'PICKED_UP', 'RECEIVED', 'WASHING', 'READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED'],
   },
   {
     serviceId: 'service_wash_iron',
@@ -24,7 +24,7 @@ export const DEFAULT_SERVICES = [
     unitPricePaise: 9000,
     turnaroundHours: 48,
     active: true,
-    stages: ['BOOKED', 'PICKED_UP', 'RECEIVED', 'WASHING', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+    stages: ['BOOKED', 'PICKED_UP', 'RECEIVED', 'WASHING', 'IRONING', 'READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED'],
   },
   {
     serviceId: 'service_iron_only',
@@ -35,7 +35,7 @@ export const DEFAULT_SERVICES = [
     unitPricePaise: 1500,
     turnaroundHours: 24,
     active: true,
-    stages: ['BOOKED', 'PICKED_UP', 'RECEIVED', 'OUT_FOR_DELIVERY', 'DELIVERED'],
+    stages: ['BOOKED', 'PICKED_UP', 'RECEIVED', 'IRONING', 'READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED'],
   },
 ]
 
@@ -67,6 +67,10 @@ export async function seedInitialServices() {
   if (count === 0) {
     await Service.insertMany(DEFAULT_SERVICES)
     logger.info('Default laundry services catalogue seeded into database')
+  }
+  // Older databases: give the standard services the laundry's Washing → Ironing → Packed steps.
+  for (const svc of DEFAULT_SERVICES) {
+    await Service.updateOne({ serviceId: svc.serviceId, stages: { $ne: 'READY_FOR_DELIVERY' } }, { $set: { stages: svc.stages } })
   }
   if ((await LaundryItem.countDocuments()) === 0) {
     await LaundryItem.insertMany(DEFAULT_ITEMS)

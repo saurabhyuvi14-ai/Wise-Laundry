@@ -3,6 +3,7 @@ import { createBrowserRouter, createHashRouter, Navigate } from 'react-router-do
 import { PublicLayout } from '../layouts/PublicLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { CustomerLayout } from '../layouts/CustomerLayout'
+import { RiderLayout } from '../layouts/RiderLayout'
 import { PageSkeleton } from '../components/ui/Spinner'
 
 const page = (load) => {
@@ -52,11 +53,22 @@ const routes = [
     ],
   },
   {
+    path: '/rider',
+    element: <RiderLayout />,
+    children: [
+      { index: true, element: page(() => import('../pages/rider/RiderTodayPage')) },
+      { path: 'pickups', element: page(() => import('../pages/rider/RiderPickupsPage')) },
+      { path: 'deliveries', element: page(() => import('../pages/rider/RiderDeliveriesPage')) },
+      { path: 'history', element: page(() => import('../pages/rider/RiderHistoryPage')) },
+      { path: 'stops/:ref', element: page(() => import('../pages/rider/RiderStopPage')) },
+      { path: '*', element: <Navigate to="/rider" replace /> },
+    ],
+  },
+  {
     path: '/staff',
     element: <CustomerLayout />,
     children: [
       { index: true, element: page(() => import('../pages/StaffWorkPage')) },
-      { path: 'run', element: page(() => import('../pages/RiderRunPage')) },
       { path: 'dashboard', element: page(() => import('../pages/StaffDashboardPage')) },
       { path: 'bill', element: page(() => import('../pages/StaffBillingPage')) },
       { path: 'services', element: page(() => import('../pages/ManageServicesPage')) },

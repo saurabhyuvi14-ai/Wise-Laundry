@@ -147,8 +147,8 @@ describe('Team and riders', () => {
     const rider = login.headers.getSetCookie().find((c) => c.startsWith('wise_session=')).split(';')[0]
     await post(staff, `/staff/orders/${order.reference}/rider`, { riderId: String(riderUser._id) })
     await post(rider, `/staff/orders/${order.reference}/status`, { from: 'BOOKED', quantity: 3 })
-    await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'WASHING' } })
-    await post(staff, `/staff/orders/${order.reference}/status`, { from: 'WASHING' })
+    await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'READY_FOR_DELIVERY' } })
+    await post(staff, `/staff/orders/${order.reference}/status`, { from: 'READY_FOR_DELIVERY' })
 
     const view = async (path = '') => (await (await get(customer, `/orders/${order.id}${path}`)).json()).data
     // Rider must collect payment before handing over (payment gate), so mark it paid first.
@@ -176,8 +176,8 @@ describe('Team and riders', () => {
     const rider = login.headers.getSetCookie().find((c) => c.startsWith('wise_session=')).split(';')[0]
     await post(staff, `/staff/orders/${order.reference}/rider`, { riderId: String(riderUser._id) })
     await post(rider, `/staff/orders/${order.reference}/status`, { from: 'BOOKED', quantity: 3 })
-    await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'WASHING' } })
-    await post(staff, `/staff/orders/${order.reference}/status`, { from: 'WASHING' })
+    await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'READY_FOR_DELIVERY' } })
+    await post(staff, `/staff/orders/${order.reference}/status`, { from: 'READY_FOR_DELIVERY' })
     await post(staff, `/staff/orders/${order.reference}/payment`, { status: 'PAID', method: 'CASH' })
     const code = (await (await get(customer, `/orders/${order.id}`)).json()).data.deliveryCode
     const wrong = code === '0000' ? '1111' : '0000'

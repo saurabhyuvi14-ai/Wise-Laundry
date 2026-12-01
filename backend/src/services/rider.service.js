@@ -6,7 +6,7 @@ import { istDayRange } from './staff.service.js'
 // Great-circle distance in km (good enough to order nearby stops).
 const R = 6371
 const toRad = (d) => (d * Math.PI) / 180
-function km(a, b) {
+export function km(a, b) {
   if (!a || !b) return Infinity
   const dLat = toRad(b.lat - a.lat)
   const dLng = toRad(b.lng - a.lng)
@@ -15,7 +15,7 @@ function km(a, b) {
 }
 
 /** Greedy nearest-neighbour order from a start point. Stops with no location keep their time order at the end. */
-function orderByNearest(stops, start) {
+export function orderByNearest(stops, start) {
   const pool = stops.filter((s) => s.coordinates)
   const noCoords = stops.filter((s) => !s.coordinates)
   const route = []

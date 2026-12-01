@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import app from '../src/app.js'
 import { setupTestDb, teardownTestDb, clearTestDb } from './helpers/testDb.js'
 import { windowAt } from './helpers/windows.js'
+import { TINY_JPEG } from './helpers/photo.js'
 import { Laundry } from '../src/models/Laundry.js'
 import { Order } from '../src/models/Order.js'
 import { Photo } from '../src/models/Photo.js'
@@ -10,8 +11,6 @@ import { Activity } from '../src/models/Activity.js'
 import { laundryIndexFor, routingStatus } from '../src/services/routing.service.js'
 import { updateSettings } from '../src/services/settings.service.js'
 
-// A real 1×1 JPEG, as a phone would send it.
-export const TINY_JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='
 
 describe('Workflow foundation: laundry routing, proof photos, cut-off', () => {
   let server
