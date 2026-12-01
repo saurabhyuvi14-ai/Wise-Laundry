@@ -158,8 +158,8 @@ describe('UPI payments', () => {
     const login = await fetch(`${baseUrl}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-test-bypass-csrf': '1' }, body: JSON.stringify({ email: 'ravi@example.com', password: 'Password123!' }) })
     const rider = login.headers.getSetCookie().find((c) => c.startsWith('wise_session=')).split(';')[0]
     // move it out for delivery (via staff)
-    await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'WASHING' } })
-    await post(staff, `/staff/orders/${order.reference}/status`, { from: 'WASHING' })
+    await Order.updateOne({ reference: order.reference }, { $set: { currentStatus: 'READY_FOR_DELIVERY' } })
+    await post(staff, `/staff/orders/${order.reference}/status`, { from: 'READY_FOR_DELIVERY' })
     const code = (await (await get(customer, `/orders/${order.id}`)).json()).data.deliveryCode
 
     // rider tries to deliver while unpaid -> blocked

@@ -112,6 +112,18 @@ export const laundryApi = {
   submitFeedback: (id, body) => apiClient(`/orders/${id}/feedback`, { method: 'POST', body }),
 
   // updates feed (built from order status changes)
+  // Delivery partner portal
+  riderToday: () => apiClient('/rider/today'),
+  riderPickups: () => apiClient('/rider/pickups'),
+  riderDrop: () => apiClient('/rider/pickups/drop', { method: 'POST' }),
+  riderDeliveries: () => apiClient('/rider/deliveries'),
+  riderStartDeliveries: (bagCodes) => apiClient('/rider/deliveries/start', { method: 'POST', body: { bagCodes } }),
+  riderHistory: () => apiClient('/rider/history'),
+  riderStop: (ref) => apiClient(`/rider/stops/${encodeURIComponent(ref)}`),
+  riderPickup: (ref, body) => apiClient(`/rider/stops/${encodeURIComponent(ref)}/pickup`, { method: 'POST', body }),
+  riderPayment: (ref, method) => apiClient(`/rider/stops/${encodeURIComponent(ref)}/payment`, { method: 'POST', body: { method } }),
+  riderDeliver: (ref, qr) => apiClient(`/rider/stops/${encodeURIComponent(ref)}/deliver`, { method: 'POST', body: { qr } }),
+
   listNotifications: () => apiClient('/notifications'),
   markNotificationsSeen: () => apiClient('/notifications/seen', { method: 'POST' }),
 

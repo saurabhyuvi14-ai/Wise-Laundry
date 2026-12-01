@@ -267,3 +267,21 @@ export const setPaymentSchema = z
     method: z.enum(['UPI', 'CASH']).optional(),
   })
   .refine((d) => d.status !== 'PAID' || Boolean(d.method), { message: 'How was it paid?', path: ['method'] })
+
+// ---------- Delivery partner (rider) portal ----------
+
+export const riderPickupSchema = z.object({
+  bagCode: z.string().trim().min(1, 'Scan the bag.').max(200),
+  countedCount: z.number().int().min(0).max(500),
+  matched: z.boolean(),
+  note: z.string().trim().max(300).optional().default(''),
+  photo: z.string().max(900_000, 'Photo too large.'),
+})
+
+export const riderStartDeliverySchema = z.object({
+  bagCodes: z.array(z.string().trim().max(200)).min(1, 'Scan at least one bag.').max(60),
+})
+
+export const riderPaymentSchema = z.object({ method: z.enum(['UPI', 'CASH']) })
+
+export const riderDeliverSchema = z.object({ qr: z.string().trim().min(1, 'Scan the customer’s QR.').max(200) })

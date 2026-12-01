@@ -93,12 +93,13 @@ describe('Staff work list', () => {
     assert.ok(received.estimatedDeliveryAt, 'delivery clock started')
     assert.equal((await (await move('RECEIVED')).json()).data.currentStatus, 'WASHING')
 
+    assert.equal((await (await move('WASHING')).json()).data.currentStatus, 'READY_FOR_DELIVERY')
     // Can't go out for delivery before the bill is made.
-    res = await move('WASHING')
+    res = await move('READY_FOR_DELIVERY')
     assert.equal(res.status, 409)
     assert.equal((await res.json()).error.code, 'NOT_BILLED')
     await post(staff, `/staff/orders/${order.reference}/bill`, { quantity: 3 })
-    assert.equal((await (await move('WASHING')).json()).data.currentStatus, 'OUT_FOR_DELIVERY')
+    assert.equal((await (await move('READY_FOR_DELIVERY')).json()).data.currentStatus, 'OUT_FOR_DELIVERY')
     const done = (await (await move('OUT_FOR_DELIVERY')).json()).data
     assert.equal(done.currentStatus, 'DELIVERED')
     assert.equal(done.statusHistory.at(-1).note, 'Handed over without the delivery code by Work Tester.')

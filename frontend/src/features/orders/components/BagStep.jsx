@@ -8,7 +8,7 @@ import { Skeleton } from '../../../components/ui/Spinner'
 import { api } from '../../../services/api-client'
 
 /** Live camera QR reader. Calls onResult(text) once, then stops. */
-function CameraScanner({ onResult, onUnavailable }) {
+export function CameraScanner({ onResult, onUnavailable }) {
   const videoRef = useRef(null)
   const done = useRef(false)
 
