@@ -163,7 +163,7 @@ export default function ManageServicesPage() {
   const isAdmin = user?.role === 'ADMIN'
 
   if (user && !isAdmin) {
-    return <EmptyState icon={ShieldAlert} title="Admins only" description="Ask an admin to change prices or services." action={<Button to="/staff">Go to Work list</Button>} />
+    return <EmptyState icon={ShieldAlert} title="Admins only" description="Ask an admin to change prices or services." action={<Button to="/laundry">Go to laundry portal</Button>} />
   }
 
   return (

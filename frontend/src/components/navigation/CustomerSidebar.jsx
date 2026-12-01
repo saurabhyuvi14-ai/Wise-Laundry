@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, MapPin, UserRound, Plus, LogOut, Scale, LifeBuoy, ClipboardList, Users, Gauge, Tags } from 'lucide-react'
+import { LayoutDashboard, Package, MapPin, UserRound, Plus, LogOut, LifeBuoy } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Logo } from './Navbar'
 import { useAuth } from '../../features/auth/hooks/useAuth'
@@ -22,28 +22,11 @@ export function activeNavItem(pathname) {
   if (pathname.startsWith('/customer/profile')) return '/customer/profile'
   if (pathname.startsWith(BOOK_PATH)) return BOOK_PATH
   if (pathname === '/customer' || pathname === '/customer/') return '/customer'
-  if (pathname.startsWith('/staff/dashboard')) return '/staff/dashboard'
-  if (pathname.startsWith('/staff/bill')) return '/staff/bill'
-  if (pathname.startsWith('/staff/services')) return '/staff/services'
-  if (pathname.startsWith('/staff/team')) return '/staff/team'
-  if (pathname === '/staff' || pathname === '/staff/') return '/staff'
   return null
 }
 
-/** Menu for each kind of account. Riders only get their jobs. */
-export function navFor(role) {
-  if (!['STAFF', 'ADMIN'].includes(role)) return customerNav
-  return [
-    ...customerNav,
-    { to: '/staff/dashboard', label: 'Overview', icon: Gauge },
-    { to: '/staff', label: 'Work list', icon: ClipboardList },
-    { to: '/staff/bill', label: 'Weigh & bill', icon: Scale },
-    ...(role === 'ADMIN' ? [
-      { to: '/staff/services', label: 'Services', icon: Tags },
-      { to: '/staff/team', label: 'Team', icon: Users },
-    ] : []),
-  ]
-}
+/** Customer menu. Team accounts have their own portals. */
+export const navFor = () => customerNav
 
 /**
  * Everything below the logo: Book button, menu, Updates, Help and the account card.
@@ -116,12 +99,9 @@ export function SidebarMenu({ onNavigate, className }) {
 }
 
 export function CustomerSidebar() {
-  const { user } = useAuth()
-  const isRider = user?.role === 'RIDER'
-
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-white px-4 py-6 lg:flex">
-      <Logo to={isRider ? '/staff' : '/customer'} className="px-3" />
+      <Logo to="/customer" className="px-3" />
       <SidebarMenu />
     </aside>
   )

@@ -61,7 +61,7 @@ export async function saveBill(staffUser, idOrRef, { quantity, note }) {
   if (order.currentStatus === 'PICKED_UP') {
     order.currentStatus = 'RECEIVED'
     const unit = item.pricingUnit === 'PIECE' ? `${q} items counted` : `Weighed at ${q} kg`
-    order.statusHistory.push({ status: 'RECEIVED', changedAt: now, note: `${unit}. Final bill ready.${note ? ` ${note}` : ''}` })
+    order.statusHistory.push({ status: 'RECEIVED', changedAt: now, note: `${unit}. Final bill ready.${note ? ` ${note}` : ''}`, by: staffUser?._id ?? null })
   }
 
   if (!order.estimatedDeliveryAt) {
@@ -238,7 +238,7 @@ export async function advanceStatus(staffUser, idOrRef, { from, quantity, code }
   }
   const updated = await Order.findOneAndUpdate(
     { _id: order._id, currentStatus: from },
-    { $set: set, $push: { statusHistory: { status: next, changedAt: now, note } } },
+    { $set: set, $push: { statusHistory: { status: next, changedAt: now, note, by: staffUser._id } } },
     { new: true },
   )
   if (!updated) throw new ApiError(409, 'ORDER_CHANGED', 'Someone already updated this order. Refresh to see the latest.')

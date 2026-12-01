@@ -19,7 +19,7 @@ export function validate(values, schema) {
 
 /** Only allow internal paths as post-login redirects. */
 /** Where someone goes after logging in: each kind of account has its own portal. */
-export const homeFor = (user) => ({ RIDER: '/rider', STAFF: '/staff', ADMIN: '/staff' })[user?.role] ?? '/customer'
+export const homeFor = (user) => ({ RIDER: '/rider', STAFF: '/laundry', ADMIN: '/admin' })[user?.role] ?? '/customer'
 
 export function safeRedirect(path, fallback = '/customer') {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return fallback

@@ -4,6 +4,7 @@ import { MobileNav, MobileTopBar } from '../components/navigation/MobileNavigati
 import { PageSkeleton } from '../components/ui/Spinner'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { NotificationsProvider } from '../context/NotificationsContext'
+import { homeFor } from '../utils/bookingValidation'
 
 /** Shell for signed-in customers. UI guard only — the backend still enforces access. */
 export function CustomerLayout() {
@@ -16,8 +17,8 @@ export function CustomerLayout() {
     const redirect = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/login?redirect=${redirect}`} replace />
   }
-  // Delivery partners have their own portal.
-  if (user?.role === 'RIDER') return <Navigate to="/rider" replace />
+  // Delivery partners, laundry staff and admins have their own portals.
+  if (['RIDER', 'STAFF', 'ADMIN'].includes(user?.role)) return <Navigate to={homeFor(user)} replace />
 
   const shell = (
     <div className="flex min-h-dvh bg-canvas print:bg-white">

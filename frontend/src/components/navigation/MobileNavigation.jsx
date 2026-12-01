@@ -14,7 +14,6 @@ import { NotificationBell } from '../../features/notifications/components/Notifi
 function MenuDrawer({ open, onClose }) {
   const ref = useRef(null)
   const [closing, setClosing] = useState(false)
-  const { user } = useAuth()
   const { pathname } = useLocation()
 
   useEffect(() => {
@@ -56,7 +55,7 @@ function MenuDrawer({ open, onClose }) {
     >
       <div className="flex h-full flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center justify-between">
-          <Logo to={user?.role === 'RIDER' ? '/staff' : '/customer'} className="px-3 [&_span]:text-[15px] [&_svg]:size-8" />
+          <Logo to="/customer" className="px-3 [&_span]:text-[15px] [&_svg]:size-8" />
           <button onClick={onClose} aria-label="Close menu" className="grid size-10 place-items-center rounded-full text-navy-700 hover:bg-canvas">
             <X className="size-5" aria-hidden />
           </button>
@@ -75,13 +74,12 @@ function MenuDrawer({ open, onClose }) {
 export function MobileTopBar() {
   const { user } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
-  const isRider = user?.role === 'RIDER'
   const isTeam = ['RIDER', 'STAFF', 'ADMIN'].includes(user?.role)
   const closeMenu = useRef(() => setMenuOpen(false)).current
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white/90 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:hidden">
-      <Logo to={isRider ? '/staff' : '/customer'} className="[&_span]:text-[15px] [&_svg]:size-8" />
+      <Logo to="/customer" className="[&_span]:text-[15px] [&_svg]:size-8" />
       {isTeam ? (
         <>
           <button

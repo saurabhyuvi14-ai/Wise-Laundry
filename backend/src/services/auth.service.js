@@ -1,3 +1,4 @@
+import { applyInvite } from './invite.service.js'
 import crypto from 'node:crypto'
 import { config } from '../config/env.js'
 import { User } from '../models/User.js'
@@ -83,6 +84,7 @@ export async function loginUser({ email, password, req }) {
   }
 
   await clearFailedLogins(email)
+  await applyInvite(user)
   const { rawToken } = await Session.createSession(user._id, req)
   return { user, rawToken }
 }
@@ -125,6 +127,7 @@ export async function googleSignIn({ credential, phone, req }) {
     })
   }
 
+  await applyInvite(user)
   const { rawToken } = await Session.createSession(user._id, req)
   return { user, rawToken, needsPhone: false }
 }
@@ -199,6 +202,7 @@ export async function verifyEmailCode({ email, code, fullName, phone, req }) {
   }
 
   await EmailLoginCode.deleteOne({ email }) // a code works only once
+  await applyInvite(user)
   const { rawToken } = await Session.createSession(user._id, req)
   return { user, rawToken, isNewUser: false }
 }

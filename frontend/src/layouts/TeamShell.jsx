@@ -10,7 +10,7 @@ import { cn } from '../utils/cn'
  * Phone-first shell for the team portals (delivery partner, laundry): a slim top bar and a
  * bottom tab bar. UI guard only; the server checks every request's role.
  */
-export function TeamShell({ roles, tabs, title, badge }) {
+export function TeamShell({ roles, tabs, title, badge, action }) {
   const { user, status, logout, loggedOut } = useAuth()
   const location = useLocation()
 
@@ -28,6 +28,7 @@ export function TeamShell({ roles, tabs, title, badge }) {
           <LogoMark className="size-8 shrink-0 text-brand-700" />
           <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{typeof title === 'function' ? title(user) : title}</p>
           {badge}
+          {action}
           <button onClick={logout} className="grid size-9 place-items-center rounded-full text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
             <LogOut className="size-[18px]" aria-hidden />
           </button>
@@ -35,7 +36,7 @@ export function TeamShell({ roles, tabs, title, badge }) {
       </header>
 
       <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-28">
-        <Outlet key={location.pathname} />
+        <Outlet key={location.pathname + location.search} />
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
