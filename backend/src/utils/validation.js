@@ -285,3 +285,36 @@ export const riderStartDeliverySchema = z.object({
 export const riderPaymentSchema = z.object({ method: z.enum(['UPI', 'CASH']) })
 
 export const riderDeliverSchema = z.object({ qr: z.string().trim().min(1, 'Scan the customer’s QR.').max(200) })
+
+// ---------- Laundry and admin portals ----------
+
+const objectId = z.string().regex(/^[0-9a-f]{24}$/i, 'Pick one.')
+const ref = z.string().trim().regex(/^WL-\d+$/i, 'Order number like WL-1042.')
+
+export const inviteRiderSchema = z.object({ email: z.string().trim().email('Enter a valid email.').max(200) })
+export const inviteTeamSchema = z.object({
+  email: z.string().trim().email('Enter a valid email.').max(200),
+  role: z.enum(['RIDER', 'STAFF', 'ADMIN']),
+  laundryId: objectId.optional().nullable(),
+})
+export const updateMemberSchema = z.object({ role: z.enum(['RIDER', 'STAFF', 'ADMIN']), laundryId: objectId.optional().nullable() })
+export const assignRunSchema = z.object({ riderId: objectId, references: z.array(ref).min(1, 'Pick at least one order.').max(60), stage: z.enum(['PICKUP', 'DELIVERY']).optional().default('PICKUP') })
+export const intakeScanSchema = z.object({ code: z.string().trim().min(1).max(200) })
+export const intakeSchema = z.object({ quantity: z.number().positive('Enter the weight.').max(200), photo: z.string().max(900_000, 'Photo too large.') })
+export const moveStageSchema = z.object({ from: z.enum(['RECEIVED', 'WASHING', 'IRONING']) })
+export const moveOrderSchema = z.object({ laundryId: objectId })
+export const laundrySchema = z.object({
+  name: z.string().trim().min(2, 'Enter a name.').max(60),
+  area: z.string().trim().max(80).optional().default(''),
+  phone: z.string().trim().max(20).optional().default(''),
+  active: z.boolean().optional(),
+})
+export const addBagsSchema = z.object({ from: z.number().int().min(1).max(999999), to: z.number().int().min(1).max(999999) })
+export const itemSchema = z.object({ name: z.string().trim().min(2).max(40), avgWeightGrams: z.number().int().min(20).max(5000), active: z.boolean().optional().default(true) })
+export const settingsSchema = z.object({
+  blockSize: z.number().int().min(1).max(1000).optional(),
+  rotationStartLaundryId: objectId.optional(),
+  serviceRadiusKm: z.number().min(0.5).max(50).optional(),
+  bookingCutoffMinutes: z.number().int().min(0).max(1440).optional(),
+  lostBagFeePaise: z.number().int().min(0).max(1_000_000).optional(),
+})

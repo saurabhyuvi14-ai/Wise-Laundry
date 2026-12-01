@@ -124,6 +124,45 @@ export const laundryApi = {
   riderPayment: (ref, method) => apiClient(`/rider/stops/${encodeURIComponent(ref)}/payment`, { method: 'POST', body: { method } }),
   riderDeliver: (ref, qr) => apiClient(`/rider/stops/${encodeURIComponent(ref)}/deliver`, { method: 'POST', body: { qr } }),
 
+  // Laundry portal (admins may pick the laundry; see laundryQuery)
+  laundryToday: () => apiClient(`/laundry/today${laundryQuery()}`),
+  laundryRiders: () => apiClient(`/laundry/riders${laundryQuery()}`),
+  laundryInviteRider: (email) => apiClient(`/laundry/riders/invite${laundryQuery()}`, { method: 'POST', body: { email } }),
+  laundryCancelInvite: (id) => apiClient(`/laundry/riders/invites/${id}${laundryQuery()}`, { method: 'DELETE' }),
+  laundryRemoveRider: (id) => apiClient(`/laundry/riders/${id}${laundryQuery()}`, { method: 'DELETE' }),
+  laundryPickups: () => apiClient(`/laundry/pickups${laundryQuery()}`),
+  laundryAssign: (body) => apiClient(`/laundry/assign${laundryQuery()}`, { method: 'POST', body }),
+  laundryIntakeScan: (code) => apiClient(`/laundry/intake/scan${laundryQuery()}`, { method: 'POST', body: { code } }),
+  laundryIntake: (ref, body) => apiClient(`/laundry/intake/${encodeURIComponent(ref)}${laundryQuery()}`, { method: 'POST', body }),
+  laundryProcess: () => apiClient(`/laundry/process${laundryQuery()}`),
+  laundryMove: (ref, from) => apiClient(`/laundry/process/${encodeURIComponent(ref)}${laundryQuery()}`, { method: 'POST', body: { from } }),
+  laundryDispatch: () => apiClient(`/laundry/dispatch${laundryQuery()}`),
+  laundryHistory: () => apiClient(`/laundry/history${laundryQuery()}`),
+
+  // Admin portal
+  adminOverview: () => apiClient('/admin/overview'),
+  adminOrders: (params = {}) => apiClient(`/admin/orders?${new URLSearchParams(Object.entries(params).filter(([, v]) => v))}`),
+  adminOrder: (ref) => apiClient(`/admin/orders/${encodeURIComponent(ref)}`),
+  adminMoveOrder: (ref, laundryId) => apiClient(`/admin/orders/${encodeURIComponent(ref)}/move`, { method: 'POST', body: { laundryId } }),
+  adminAlerts: () => apiClient('/admin/alerts'),
+  adminResolve: (ref) => apiClient(`/admin/alerts/${encodeURIComponent(ref)}/resolve`, { method: 'POST' }),
+  adminLaundries: () => apiClient('/admin/laundries'),
+  adminSaveLaundry: (id, body) => apiClient(id ? `/admin/laundries/${id}` : '/admin/laundries', { method: id ? 'PATCH' : 'POST', body }),
+  adminTeam: () => apiClient('/admin/team'),
+  adminInvite: (body) => apiClient('/admin/team/invites', { method: 'POST', body }),
+  adminCancelInvite: (id) => apiClient(`/admin/team/invites/${id}`, { method: 'DELETE' }),
+  adminUpdateMember: (id, body) => apiClient(`/admin/team/${id}`, { method: 'PATCH', body }),
+  adminRemoveMember: (id) => apiClient(`/admin/team/${id}`, { method: 'DELETE' }),
+  adminBags: (params = {}) => apiClient(`/admin/bags?${new URLSearchParams(Object.entries(params).filter(([, v]) => v))}`),
+  adminAddBags: (from, to) => apiClient('/admin/bags', { method: 'POST', body: { from, to } }),
+  adminLostBag: (code) => apiClient(`/admin/bags/${encodeURIComponent(code)}/lost`, { method: 'POST' }),
+  adminItems: () => apiClient('/admin/items'),
+  adminSaveItem: (id, body) => apiClient(id ? `/admin/items/${id}` : '/admin/items', { method: id ? 'PATCH' : 'POST', body }),
+  adminPayments: (status) => apiClient(`/admin/payments${status ? `?status=${status}` : ''}`),
+  adminSettings: () => apiClient('/admin/settings'),
+  adminSaveSettings: (body) => apiClient('/admin/settings', { method: 'PUT', body }),
+  adminActivity: (page = 1) => apiClient(`/admin/activity?page=${page}`),
+
   listNotifications: () => apiClient('/notifications'),
   markNotificationsSeen: () => apiClient('/notifications/seen', { method: 'POST' }),
 
@@ -134,6 +173,15 @@ export const laundryApi = {
 }
 
 export const api = laundryApi
+
+/** Admins can open any laundry's portal; the choice lives for this browser tab. */
+const LAUNDRY_KEY = 'wl_laundry'
+export const chosenLaundry = () => sessionStorage.getItem(LAUNDRY_KEY)
+export const chooseLaundry = (id) => (id ? sessionStorage.setItem(LAUNDRY_KEY, id) : sessionStorage.removeItem(LAUNDRY_KEY))
+function laundryQuery() {
+  const id = chosenLaundry()
+  return id ? `?laundryId=${encodeURIComponent(id)}` : ''
+}
 
 /** Address of an order's proof photo: kind is 'pickup' (rider at the door) or 'scale' (laundry). */
 export const orderPhotoUrl = (id, kind) => `${BASE_URL}/orders/${encodeURIComponent(id)}/photos/${kind}`

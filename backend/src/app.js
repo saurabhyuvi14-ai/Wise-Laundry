@@ -19,6 +19,8 @@ import ordersRoutes from './routes/orders.routes.js'
 import bagsRoutes from './routes/bags.routes.js'
 import staffRoutes from './routes/staff.routes.js'
 import riderRoutes from './routes/rider.routes.js'
+import laundryRoutes from './routes/laundry.routes.js'
+import adminRoutes from './routes/admin.routes.js'
 import notificationsRoutes from './routes/notifications.routes.js'
 import pushRoutes from './routes/push.routes.js'
 import healthRoutes from './routes/health.routes.js'
@@ -80,6 +82,8 @@ app.use('/api/v1/orders', ordersRoutes)
 app.use('/api/v1/bags', bagsRoutes)
 app.use('/api/v1/staff', staffRoutes)
 app.use('/api/v1/rider', riderRoutes)
+app.use('/api/v1/laundry', laundryRoutes)
+app.use('/api/v1/admin', adminRoutes)
 app.use('/api/v1/notifications', notificationsRoutes)
 app.use('/api/v1/push', pushRoutes)
 app.use('/api/v1/health', healthRoutes)

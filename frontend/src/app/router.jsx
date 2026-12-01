@@ -4,6 +4,9 @@ import { PublicLayout } from '../layouts/PublicLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { CustomerLayout } from '../layouts/CustomerLayout'
 import { RiderLayout } from '../layouts/RiderLayout'
+import { LaundryLayout } from '../layouts/LaundryLayout'
+import { AdminLayout } from '../layouts/AdminLayout'
+import { TeamHomeRedirect } from '../layouts/TeamHomeRedirect'
 import { PageSkeleton } from '../components/ui/Spinner'
 
 const page = (load) => {
@@ -65,16 +68,37 @@ const routes = [
     ],
   },
   {
-    path: '/staff',
-    element: <CustomerLayout />,
+    path: '/laundry',
+    element: <LaundryLayout />,
     children: [
-      { index: true, element: page(() => import('../pages/StaffWorkPage')) },
-      { path: 'dashboard', element: page(() => import('../pages/StaffDashboardPage')) },
-      { path: 'bill', element: page(() => import('../pages/StaffBillingPage')) },
-      { path: 'services', element: page(() => import('../pages/ManageServicesPage')) },
-      { path: 'team', element: page(() => import('../pages/TeamPage')) },
+      { index: true, element: page(() => import('../pages/laundry/LaundryTodayPage')) },
+      { path: 'pickups', element: page(() => import('../pages/laundry/LaundryPickupsPage')) },
+      { path: 'intake', element: page(() => import('../pages/laundry/LaundryIntakePage')) },
+      { path: 'process', element: page(() => import('../pages/laundry/LaundryProcessPage')) },
+      { path: 'dispatch', element: page(() => import('../pages/laundry/LaundryDispatchPage')) },
+      { path: 'history', element: page(() => import('../pages/laundry/LaundryHistoryPage')) },
+      { path: '*', element: <Navigate to="/laundry" replace /> },
     ],
   },
+  {
+    path: '/admin',
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: page(() => import('../pages/admin/AdminOverviewPage')) },
+      { path: 'orders', element: page(() => import('../pages/admin/AdminOrdersPage')) },
+      { path: 'alerts', element: page(() => import('../pages/admin/AdminAlertsPage')) },
+      { path: 'laundries', element: page(() => import('../pages/admin/AdminLaundriesPage')) },
+      { path: 'team', element: page(() => import('../pages/admin/AdminTeamPage')) },
+      { path: 'bags', element: page(() => import('../pages/admin/AdminBagsPage')) },
+      { path: 'services', element: page(() => import('../pages/admin/AdminServicesPage')) },
+      { path: 'payments', element: page(() => import('../pages/admin/AdminPaymentsPage')) },
+      { path: 'settings', element: page(() => import('../pages/admin/AdminSettingsPage')) },
+      { path: 'activity', element: page(() => import('../pages/admin/AdminActivityPage')) },
+      { path: '*', element: <Navigate to="/admin" replace /> },
+    ],
+  },
+  // Old team links go to the right portal.
+  { path: '/staff/*', element: <TeamHomeRedirect /> },
   { path: '*', element: page(() => import('../pages/NotFoundPage')) },
 ]
 
