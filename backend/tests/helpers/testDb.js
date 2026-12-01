@@ -1,6 +1,7 @@
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 import { seedInitialServices } from '../../src/utils/seed.js'
+import { resetSettingsCache } from '../../src/services/settings.service.js'
 
 let mongod
 
@@ -30,10 +31,11 @@ export async function clearTestDb() {
   if (mongoose.connection.readyState !== 0) {
     const collections = mongoose.connection.collections
     for (const key in collections) {
-      if (key !== 'services' && key !== 'laundryitems') {
+      if (key !== 'services' && key !== 'laundryitems' && key !== 'laundries') {
         await collections[key].deleteMany({})
       }
     }
   }
+  resetSettingsCache()
 }
 

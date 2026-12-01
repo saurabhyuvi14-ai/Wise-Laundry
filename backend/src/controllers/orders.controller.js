@@ -1,3 +1,5 @@
+import { sendPhoto } from '../services/photo.service.js'
+import { enforceOwnership } from '../middleware/auth.js'
 import * as bookingService from '../services/booking.service.js'
 import * as trackingService from '../services/tracking.service.js'
 import * as paymentService from '../services/payment.service.js'
@@ -35,6 +37,24 @@ export async function listOrders(req, res, next) {
     const query = validate(listOrdersQuerySchema, req.query)
     const { orders, meta } = await bookingService.listOrders(req.user._id, query)
     return res.json({ data: orders, meta })
+  } catch (err) {
+    next(err)
+  }
+}
+
+/** Proof photo for an order: PICKUP (rider at the door) or SCALE (laundry weighing). Owner or team only. */
+export async function getPhoto(req, res, next) {
+  try {
+    const kind = String(req.params.kind || '').toUpperCase()
+    if (!['PICKUP', 'SCALE'].includes(kind)) throw ApiError.notFound('No photo.')
+    const order = await bookingService.findOrderByIdOrRef(req.params.id)
+    if (!order) throw ApiError.notFound('Order not found.')
+    const team = ['RIDER', 'STAFF', 'ADMIN'].includes(req.user.role)
+    if (!team) enforceOwnership(order.userId, req.user._id)
+    if (req.user.role === 'STAFF' && req.user.laundryId && String(order.laundryId) !== String(req.user.laundryId)) {
+      throw ApiError.forbidden('This order belongs to another laundry.')
+    }
+    return await sendPhoto(res, kind === 'PICKUP' ? order.pickupCheck?.photoId : order.intake?.photoId)
   } catch (err) {
     next(err)
   }

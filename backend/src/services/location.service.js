@@ -1,3 +1,4 @@
+import { serviceRadiusKm } from './settings.service.js'
 import { config } from '../config/env.js'
 import { ApiError } from '../utils/errors.js'
 
@@ -40,7 +41,7 @@ export function checkServiceArea({ coordinates, city, postalCode } = {}) {
       config.SERVICE_AREA_CENTER_LAT,
       config.SERVICE_AREA_CENTER_LNG,
     )
-    const supported = distanceKm <= config.SERVICE_AREA_RADIUS_KM
+    const supported = distanceKm <= serviceRadiusKm()
     return { supported, message: supported ? null : NOT_SERVICEABLE, distanceKm: Math.round(distanceKm * 10) / 10 }
   }
 

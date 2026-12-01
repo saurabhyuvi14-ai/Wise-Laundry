@@ -37,6 +37,13 @@ const userSchema = new mongoose.Schema(
       default: 'CUSTOMER',
       required: true,
     },
+    // Laundry staff and riders work for one laundry. Customers and admins have none.
+    laundryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Laundry',
+      default: null,
+      index: true,
+    },
     isEmailVerified: {
       type: Boolean,
       default: false,

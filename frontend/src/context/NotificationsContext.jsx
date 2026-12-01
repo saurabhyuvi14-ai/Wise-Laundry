@@ -66,5 +66,6 @@ export const useNotifications = () => useContext(NotificationsContext) ?? { item
 export function notificationText(n) {
   if (n.kind === 'RESCHEDULED') return 'Pickup time changed.'
   if (n.kind === 'CONNECT_BAG') return 'Connect your bag: scan the QR on the bag your rider brings.'
+  if (n.kind === 'PICKUP_MISMATCH') return `Rider counted ${n.counted} of ${n.expected} items.${n.note ? ` “${n.note}”` : ''}`
   return STATUS[n.status]?.message ?? n.status
 }
