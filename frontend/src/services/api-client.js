@@ -62,6 +62,7 @@ export const laundryApi = {
   verifyOtp: (body) => apiClient('/auth/otp/verify', { method: 'POST', body }),
   requestEmailCode: (body) => apiClient('/auth/email/request', { method: 'POST', body }),
   verifyEmailCode: (body) => apiClient('/auth/email/verify', { method: 'POST', body }),
+  checkSignupCode: (body) => apiClient('/auth/signup/check-code', { method: 'POST', body }),
   forgotPassword: (body) => apiClient('/auth/forgot-password', { method: 'POST', body }),
   resetPassword: (body) => apiClient('/auth/reset-password', { method: 'POST', body }),
   logout: () => apiClient('/auth/logout', { method: 'POST' }),

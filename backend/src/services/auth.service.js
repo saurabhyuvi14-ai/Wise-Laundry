@@ -42,16 +42,69 @@ async function clearFailedLogins(email) {
   await LoginAttempt.deleteOne({ email: String(email).toLowerCase().trim() })
 }
 
-export async function registerUser({ fullName, email, phone, password, req }) {
+const ACCOUNT_EXISTS = 'An account with this email already exists. Log in instead.'
+
+/**
+ * Check an emailed 6-digit code without using it up. Wrong guesses count, and the code
+ * is burned after MAX_TRIES. Returns the record so the caller can delete it once used.
+ */
+async function checkEmailCode(email, code) {
+  const record = await EmailLoginCode.findOne({ email })
+  if (!record || record.expiresAt < new Date()) {
+    throw ApiError.badRequest('This code has expired. Please ask for a new one.', { code: 'This code has expired. Please ask for a new one.' })
+  }
+  if (record.tries >= MAX_TRIES) {
+    await EmailLoginCode.deleteOne({ email })
+    throw ApiError.badRequest('Too many wrong tries. Please ask for a new code.', { code: 'Too many wrong tries. Please ask for a new code.' })
+  }
+  if (record.codeHash !== hashToken(code)) {
+    record.tries += 1
+    await record.save()
+    throw ApiError.badRequest('That code is not right. Check it and try again.', { code: 'That code is not right. Check it and try again.' })
+  }
+  return record
+}
+
+/**
+ * Someone proved they own this email (code or Google). If the account was made by
+ * somebody else who never verified it, their password and sessions must not survive.
+ */
+async function claimUnverifiedAccount(user) {
+  if (user.isEmailVerified) return
+  user.isEmailVerified = true
+  user.emailVerificationToken = null
+  user.emailVerificationExpires = null
+  if (user.passwordHash) {
+    user.passwordHash = null
+    await Session.revokeAllUserSessions(user._id)
+  }
+  await user.save()
+}
+
+/** Sign-up step 2: is the emailed code right? Keeps the code valid for the final step. */
+export async function checkSignupCode({ email, code }) {
+  if (await User.exists({ email })) throw ApiError.conflict(ACCOUNT_EXISTS, { email: ACCOUNT_EXISTS })
+  await checkEmailCode(email, code)
+  return { ok: true }
+}
+
+/**
+ * Email sign-up: the emailed code proves the address, then the account is created with
+ * a password, name and phone, already verified. Outside tests the code is required.
+ */
+export async function registerUser({ fullName, email, phone, password, code, req }) {
   const existing = await User.findOne({ email })
   if (existing) {
-    throw ApiError.conflict('An account with this email already exists.', {
-      email: 'An account with this email already exists.',
-    })
+    throw ApiError.conflict(ACCOUNT_EXISTS, { email: ACCOUNT_EXISTS })
   }
 
+  if (!code && config.NODE_ENV !== 'test') {
+    throw ApiError.badRequest('Verify your email with the code we sent.', { code: 'Enter the 6-digit code.' })
+  }
+  if (code) await checkEmailCode(email, code)
+
   const passwordHash = await User.hashPassword(password)
-  const verificationToken = generateSecureToken(24)
+  const verificationToken = code ? null : generateSecureToken(24)
 
   const user = await User.create({
     fullName,
@@ -59,11 +112,12 @@ export async function registerUser({ fullName, email, phone, password, req }) {
     phone,
     passwordHash,
     role: 'CUSTOMER',
-    isEmailVerified: false,
-    emailVerificationToken: hashToken(verificationToken),
-    emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+    isEmailVerified: Boolean(code),
+    emailVerificationToken: verificationToken && hashToken(verificationToken),
+    emailVerificationExpires: verificationToken && new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
   })
 
+  if (code) await EmailLoginCode.deleteOne({ email }) // a code works only once
   const { rawToken } = await Session.createSession(user._id, req)
   return { user, rawToken, verificationToken }
 }
@@ -75,6 +129,10 @@ export async function loginUser({ email, password, req }) {
   if (!user) {
     await recordFailedLogin(email)
     throw ApiError.badRequest('Invalid email or password.')
+  }
+
+  if (!user.passwordHash) {
+    throw ApiError.badRequest('This account has no password yet. Continue with Google, or use "Forgot password?" to set one.')
   }
 
   const valid = await user.verifyPassword(password)
@@ -106,13 +164,8 @@ export async function googleSignIn({ credential, phone, req }) {
       user.googleId = profile.googleId
       changed = true
     }
-    if (!user.isEmailVerified) {
-      user.isEmailVerified = true
-      user.emailVerificationToken = null
-      user.emailVerificationExpires = null
-      changed = true
-    }
     if (changed) await user.save()
+    await claimUnverifiedAccount(user)
   } else {
     if (!phone) {
       return { needsPhone: true, profile: { fullName: profile.fullName, email: profile.email } }
@@ -137,7 +190,10 @@ export async function googleSignIn({ credential, phone, req }) {
  * Returns when the user may ask for another, plus the code itself (shown only in
  * non-production, like the register and reset flows).
  */
-export async function requestEmailCode(email) {
+export async function requestEmailCode(email, purpose = 'login') {
+  if (purpose === 'signup' && (await User.exists({ email }))) {
+    throw ApiError.conflict(ACCOUNT_EXISTS, { email: ACCOUNT_EXISTS })
+  }
   const existing = await EmailLoginCode.findOne({ email })
   if (existing && existing.resendAvailableAt > new Date()) {
     throw ApiError.rateLimited('Please wait a few seconds before asking for another code.')
@@ -174,19 +230,7 @@ export async function requestEmailCode(email) {
  * - New email with name+phone: creates the customer and signs in.
  */
 export async function verifyEmailCode({ email, code, fullName, phone, req }) {
-  const record = await EmailLoginCode.findOne({ email })
-  if (!record || record.expiresAt < new Date()) {
-    throw ApiError.badRequest('This code has expired. Please ask for a new one.', { code: 'This code has expired. Please ask for a new one.' })
-  }
-  if (record.tries >= MAX_TRIES) {
-    await EmailLoginCode.deleteOne({ email })
-    throw ApiError.badRequest('Too many wrong tries. Please ask for a new code.', { code: 'Too many wrong tries. Please ask for a new code.' })
-  }
-  if (record.codeHash !== hashToken(code)) {
-    record.tries += 1
-    await record.save()
-    throw ApiError.badRequest('That code is not right. Check it and try again.', { code: 'That code is not right. Check it and try again.' })
-  }
+  await checkEmailCode(email, code)
 
   let user = await User.findOne({ email })
   if (!user) {
@@ -195,10 +239,9 @@ export async function verifyEmailCode({ email, code, fullName, phone, req }) {
       return { isNewUser: true }
     }
     user = await User.create({ fullName, email, phone, role: 'CUSTOMER', isEmailVerified: true })
-  } else if (!user.isEmailVerified) {
+  } else {
     // Signing in with an emailed code proves they own the address.
-    user.isEmailVerified = true
-    await user.save()
+    await claimUnverifiedAccount(user)
   }
 
   await EmailLoginCode.deleteOne({ email }) // a code works only once
@@ -238,8 +281,9 @@ export async function forgotPassword(email) {
   const user = await User.findOne({ email })
   let resetToken = null
 
-  // Only accounts with a password can reset one; Google / email-code accounts have none.
-  if (user && user.passwordHash) {
+  // Any account can (re)set a password through the emailed link, including Google /
+  // email-code accounts that never had one: the link itself proves they own the email.
+  if (user) {
     resetToken = generateSecureToken(24)
     user.passwordResetToken = hashToken(resetToken)
     user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour

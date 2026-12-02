@@ -33,13 +33,15 @@ describe('Forgot password', () => {
     assert.notEqual((await post('/auth/login', { email: 'asha@example.com', password: 'Password123!' })).status, 200) // old password no longer works
   })
 
-  test('an account with no password gets no reset token or email', async () => {
-    // e.g. a Google or email-code account — created without a passwordHash.
+  test('an account with no password (Google / email code) can set one through the emailed link', async () => {
     await User.create({ fullName: 'Code User', email: 'code@example.com', phone: '9811122233', role: 'CUSTOMER', isEmailVerified: true })
     const res = await post('/auth/forgot-password', { email: 'code@example.com' })
-    assert.equal(res.status, 200) // still a generic response, no account enumeration
-    assert.equal((await res.json()).meta.resetTokenNotice, undefined)
-    assert.equal(outbox.length, 0)
+    assert.equal(res.status, 200)
+    const token = (await res.json()).meta.resetTokenNotice
+    assert.ok(token)
+    assert.ok(outbox.some((m) => m.to === 'code@example.com' && /reset/i.test(m.subject)))
+    assert.equal((await post('/auth/reset-password', { token, newPassword: 'BrandNew123!' })).status, 200)
+    assert.equal((await post('/auth/login', { email: 'code@example.com', password: 'BrandNew123!' })).status, 200)
   })
 
   test('an unknown email reveals nothing', async () => {

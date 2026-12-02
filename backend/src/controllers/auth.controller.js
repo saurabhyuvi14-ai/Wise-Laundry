@@ -7,6 +7,7 @@ import {
   resetPasswordSchema,
   requestEmailCodeSchema,
   verifyEmailCodeSchema,
+  checkSignupCodeSchema,
   validate,
 } from '../utils/validation.js'
 import { config } from '../config/env.js'
@@ -64,12 +65,21 @@ export async function googleSignIn(req, res, next) {
 
 export async function requestEmailCode(req, res, next) {
   try {
-    const { email } = validate(requestEmailCodeSchema, req.body)
-    const { resendAvailableAt, code } = await authService.requestEmailCode(email)
+    const { email, purpose } = validate(requestEmailCodeSchema, req.body)
+    const { resendAvailableAt, code } = await authService.requestEmailCode(email, purpose)
     return res.json({
       data: { resendAvailableAt },
       meta: { codeNotice: config?.NODE_ENV !== 'production' ? code : undefined },
     })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function checkSignupCode(req, res, next) {
+  try {
+    const data = validate(checkSignupCodeSchema, req.body)
+    return res.json({ data: await authService.checkSignupCode(data) })
   } catch (err) {
     next(err)
   }

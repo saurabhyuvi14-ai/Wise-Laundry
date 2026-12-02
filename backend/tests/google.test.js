@@ -10,6 +10,7 @@ import { User } from '../src/models/User.js'
 const GOOGLE_ACCOUNTS = {
   'new.person@gmail.com': { sub: 'g-new-1', email: 'new.person@gmail.com', email_verified: true, name: 'New Person' },
   'existing@gmail.com': { sub: 'g-existing-1', email: 'existing@gmail.com', email_verified: true, name: 'Existing User' },
+  'owner@gmail.com': { sub: 'g-owner-1', email: 'owner@gmail.com', email_verified: true, name: 'Real Owner' },
   'unverified@gmail.com': { sub: 'g-unverified', email: 'unverified@gmail.com', email_verified: false, name: 'No Verify' },
 }
 const credentialFor = (email) => `fake-google-id-token::${email}`
@@ -96,11 +97,17 @@ describe('Sign in with Google', () => {
     assert.equal(await User.countDocuments(), 1)
   })
 
-  test('an existing email-and-password account is linked to Google and keeps its password', async () => {
+  const json = { 'Content-Type': 'application/json', 'x-test-bypass-csrf': 'true' }
+  const loginStatus = async (email, password) =>
+    (await fetch(`${baseUrl}/auth/login`, { method: 'POST', headers: json, body: JSON.stringify({ email, password }) })).status
+
+  test('a verified email-and-password account is linked to Google and keeps its password', async () => {
+    const asked = await fetch(`${baseUrl}/auth/email/request`, { method: 'POST', headers: json, body: JSON.stringify({ email: 'existing@gmail.com', purpose: 'signup' }) })
+    const code = (await asked.json()).meta.codeNotice
     const reg = await fetch(`${baseUrl}/auth/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-test-bypass-csrf': 'true' },
-      body: JSON.stringify({ fullName: 'Existing User', email: 'existing@gmail.com', phone: '9876500000', password: 'Str0ngPass!word' }),
+      headers: json,
+      body: JSON.stringify({ fullName: 'Existing User', email: 'existing@gmail.com', phone: '9876500000', password: 'Str0ngPass!word', code }),
     })
     assert.equal(reg.status, 201)
 
@@ -109,13 +116,18 @@ describe('Sign in with Google', () => {
     assert.equal(body.data.needsPhone, false)
     assert.equal(body.data.user.isEmailVerified, true)
     assert.equal(await User.countDocuments(), 1)
+    assert.equal(await loginStatus('existing@gmail.com', 'Str0ngPass!word'), 200)
+  })
 
-    const login = await fetch(`${baseUrl}/auth/login`, {
+  test('an unverified password account made by someone else loses that password when the Google owner signs in', async () => {
+    await fetch(`${baseUrl}/auth/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-test-bypass-csrf': 'true' },
-      body: JSON.stringify({ email: 'existing@gmail.com', password: 'Str0ngPass!word' }),
+      headers: json,
+      body: JSON.stringify({ fullName: 'Not The Owner', email: 'owner@gmail.com', phone: '9876500000', password: 'Str0ngPass!word' }),
     })
-    assert.equal(login.status, 200)
+    const res = await post({ credential: credentialFor('owner@gmail.com') })
+    assert.equal(res.status, 200)
+    assert.equal(await loginStatus('owner@gmail.com', 'Str0ngPass!word'), 400)
   })
 
   test('a Google-only account cannot log in with an email and a guessed password', async () => {

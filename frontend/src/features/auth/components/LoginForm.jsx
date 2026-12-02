@@ -4,14 +4,13 @@ import { Input, PasswordInput } from '../../../components/ui/Input'
 import { Button } from '../../../components/ui/Button'
 import { useAuth } from '../hooks/useAuth'
 import { validate, required, isEmail, safeRedirect, homeFor } from '../../../utils/bookingValidation'
-import { EmailCodeLoginForm } from './EmailCodeLoginForm'
 
 const schema = {
   email: [[required, 'Enter your email.'], [isEmail, 'Enter a valid email address.']],
   password: [[required, 'Enter your password.']],
 }
 
-/** Email + password login. */
+/** Email + password login (customers and team). */
 export function EmailLoginForm() {
   const { login } = useAuth()
   const navigate = useNavigate()
@@ -51,9 +50,4 @@ export function EmailLoginForm() {
       <Button type="submit" size="lg" className="w-full" loading={pending}>Log in</Button>
     </form>
   )
-}
-
-/** Customer login: a one-time code to their email. New emails become an account automatically. */
-export function LoginForm() {
-  return <EmailCodeLoginForm />
 }
