@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 // The ONE place HTTP calls go through.
 // Defaults to '/api/v1' which proxies locally via Vite and routes same-origin in staging/production.
@@ -40,6 +40,9 @@ export async function apiClient(path, { method = 'GET', body, headers = {}, sign
     if (err.name === 'AbortError') throw err
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection and retry.')
   }
+
+  // Signing in, out or up changes whose data this is: forget every saved screen.
+  if (method === 'POST' && path.startsWith('/auth/')) clearApiCache()
 
   if (response.status === 204) return null
 
@@ -206,24 +209,78 @@ export async function downloadInvoice(id, reference) {
   URL.revokeObjectURL(url)
 }
 
-/** Small data hook: { data, meta, error, loading, reload } for any api.* call. */
+// Last answer for each screen's data, kept in memory for this tab. Opening a screen you've
+// seen before shows it at once while fresh data loads quietly in the background.
+// Cleared on log in / log out so one person never sees another's data.
+const apiCache = new Map()
+const MAX_CACHED = 60
+export function clearApiCache() {
+  apiCache.clear()
+}
+
+function cacheKey(fetcher, deps) {
+  let laundry = ''
+  try { laundry = sessionStorage.getItem('wl_laundry') || '' } catch { /* storage blocked */ }
+  return `${fetcher.toString()}|${JSON.stringify(deps)}|${laundry}`
+}
+
+function remember(key, value) {
+  apiCache.delete(key)
+  apiCache.set(key, value)
+  if (apiCache.size > MAX_CACHED) apiCache.delete(apiCache.keys().next().value)
+}
+
+/**
+ * Small data hook: { data, meta, error, loading, reload } for any api.* call.
+ * Shows the last copy straight away (if any) and refreshes in the background. Also
+ * refreshes quietly when you come back to the tab or your internet comes back.
+ */
 export function useApi(fetcher, deps = []) {
-  const [state, setState] = useState({ data: null, meta: null, error: null, loading: true })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const key = useMemo(() => cacheKey(fetcher, deps), deps)
+  const [state, setState] = useState(() => {
+    const hit = apiCache.get(key)
+    return hit ? { ...hit, error: null, loading: false } : { data: null, meta: null, error: null, loading: true }
+  })
   const latest = useRef(0)
 
   const load = useCallback(async ({ silent = false } = {}) => {
     const id = ++latest.current
-    if (!silent) setState((s) => ({ ...s, loading: true, error: null }))
+    const hit = apiCache.get(key)
+    if (hit) setState({ ...hit, error: null, loading: false })
+    else if (!silent) setState((s) => ({ ...s, loading: true, error: null }))
     try {
       const res = await fetcher()
-      if (id === latest.current) setState({ data: res?.data ?? null, meta: res?.meta ?? null, error: null, loading: false })
+      const fresh = { data: res?.data ?? null, meta: res?.meta ?? null }
+      remember(key, fresh)
+      if (id === latest.current) setState({ ...fresh, error: null, loading: false })
     } catch (error) {
-      if (id === latest.current) setState((s) => ({ ...s, error, loading: false }))
+      if (error?.name === 'AbortError') return
+      // Keep showing the last copy if we have one; only show the error when there's nothing.
+      if (id === latest.current) setState((s) => (s.data != null && hit ? { ...s, loading: false } : { ...s, error, loading: false }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps)
+  }, [key])
 
   useEffect(() => { load() }, [load])
 
-  return { ...state, reload: load, setData: (data) => setState((s) => ({ ...s, data })) }
+  // Coming back to the app, or getting the internet back: fetch fresh data quietly.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') load({ silent: true }) }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [load])
+
+  const setData = useCallback((data) => {
+    setState((s) => {
+      remember(key, { data, meta: s.meta })
+      return { ...s, data }
+    })
+  }, [key])
+
+  return { ...state, reload: load, setData }
 }

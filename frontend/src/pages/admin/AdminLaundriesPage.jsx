@@ -49,7 +49,7 @@ export default function AdminLaundriesPage() {
   const navigate = useNavigate()
   return (
     <>
-      <AdminHeader title="Laundries" subtitle="New orders rotate between active laundries in blocks." action={<Button size="sm" onClick={() => setEditing({})}><Plus className="size-4" aria-hidden /> Add laundry</Button>} />
+      <AdminHeader title="Laundries" subtitle="New orders rotate in blocks between active laundries that have staff. A laundry with no staff yet gets no orders." action={<Button size="sm" onClick={() => setEditing({})}><Plus className="size-4" aria-hidden /> Add laundry</Button>} />
       {error ? <ErrorMessage error={error} onRetry={reload} /> : loading && !data ? <Skeleton className="h-40 rounded-2xl" /> : (
         <div className="grid gap-3 sm:grid-cols-2">
           {data.map((l) => (
@@ -57,7 +57,7 @@ export default function AdminLaundriesPage() {
               <div className="flex items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><Store className="size-5" aria-hidden /></span>
                 <div className="min-w-0 flex-1"><p className="font-bold">{l.name}</p><p className="text-xs text-navy-500">{[l.code, l.area, l.phone].filter(Boolean).join(' · ')}</p></div>
-                <Badge tone={l.active ? 'green' : 'navy'}>{l.active ? 'Active' : 'Paused'}</Badge>
+                {!l.active ? <Badge tone="navy">Paused</Badge> : l.staff ? <Badge tone="green">Active</Badge> : <Badge tone="amber">Not onboarded</Badge>}
               </div>
               <div className="mt-3 grid grid-cols-4 gap-2 text-center text-sm">
                 {[[l.today, 'Today'], [l.openOrders, 'Open'], [l.staff, 'Staff'], [l.riders, 'Riders']].map(([v, t]) => <div key={t} className="rounded-xl bg-canvas py-2"><p className="font-extrabold">{v}</p><p className="text-xs text-navy-500">{t}</p></div>)}
