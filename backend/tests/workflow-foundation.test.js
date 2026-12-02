@@ -8,6 +8,7 @@ import { Laundry } from '../src/models/Laundry.js'
 import { Order } from '../src/models/Order.js'
 import { Photo } from '../src/models/Photo.js'
 import { Activity } from '../src/models/Activity.js'
+import { User } from '../src/models/User.js'
 import { laundryIndexFor, routingStatus } from '../src/services/routing.service.js'
 import { updateSettings } from '../src/services/settings.service.js'
 
@@ -66,6 +67,24 @@ describe('Workflow foundation: laundry routing, proof photos, cut-off', () => {
     assert.equal(data.routing, undefined)
     assert.equal(data.bag.firstBag, true)
     assert.ok(await Activity.findOne({ action: 'ORDER_BOOKED', reference: orders[0].reference }))
+  })
+
+  test('only onboarded laundries (with staff) get orders, whichever laundry’s day it is', async () => {
+    await updateSettings(null, { blockSize: 2 })
+    const [l1, l2] = await Laundry.find().sort({ sort: 1 })
+    await User.create({ fullName: 'Laundry Two Staff', email: 'l2staff@example.com', phone: '9876500001', role: 'STAFF', laundryId: l2._id, isEmailVerified: true })
+    const { cookie, address } = await signup('onboard@example.com')
+    for (let i = 0; i < 5; i++) assert.equal((await book(cookie, address)).status, 201)
+    const orders = await Order.find()
+    assert.ok(orders.every((o) => String(o.laundryId) === String(l2._id)))
+    assert.equal((await routingStatus()).next.id, String(l2._id))
+
+    // Once Laundry 1 has staff too, it joins the rotation.
+    await User.create({ fullName: 'Laundry One Staff', email: 'l1staff@example.com', phone: '9876500002', role: 'STAFF', laundryId: l1._id, isEmailVerified: true })
+    const status = await routingStatus()
+    assert.ok([String(l1._id), String(l2._id)].includes(status.next.id))
+    for (let i = 0; i < 4; i++) assert.equal((await book(cookie, address, { pickupScheduledAt: windowAt(48).toISOString() })).status, 201)
+    assert.ok(await Order.exists({ laundryId: l1._id }))
   })
 
   test('a window closes for booking at the admin cut-off', async () => {

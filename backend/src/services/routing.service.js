@@ -1,4 +1,5 @@
 import { Laundry } from '../models/Laundry.js'
+import { User } from '../models/User.js'
 import { Counter, nextSeq } from '../models/Counter.js'
 import { getSettings } from './settings.service.js'
 
@@ -9,6 +10,19 @@ const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.pa
 
 export async function activeLaundries() {
   return Laundry.find({ active: true }).sort({ sort: 1, code: 1 })
+}
+
+/**
+ * Laundries that can take new orders: active AND onboarded (at least one laundry staff
+ * account linked to it). A laundry nobody works at yet never gets orders. If no laundry
+ * has staff yet (very first setup), every active laundry is used so booking still works.
+ */
+export async function routableLaundries() {
+  const laundries = await activeLaundries()
+  if (!laundries.length) return laundries
+  const staffed = new Set((await User.distinct('laundryId', { role: 'STAFF', laundryId: { $in: laundries.map((l) => l._id) } })).map(String))
+  const onboarded = laundries.filter((l) => staffed.has(String(l._id)))
+  return onboarded.length ? onboarded : laundries
 }
 
 /**
@@ -24,7 +38,7 @@ export function laundryIndexFor({ day, seq, count, startIndex, anchorDay, blockS
 }
 
 async function rotationContext(day) {
-  const [settings, laundries] = await Promise.all([getSettings(), activeLaundries()])
+  const [settings, laundries] = await Promise.all([getSettings(), routableLaundries()])
   const start = laundries.findIndex((l) => String(l._id) === String(settings.rotationStartLaundryId))
   return {
     laundries,

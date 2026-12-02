@@ -22,11 +22,11 @@ export function AuthLayout() {
   if (status === 'ready' && user) return <Navigate to={safeRedirect(params.get('redirect'), homeFor(user))} replace />
 
   return (
-    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-canvas px-4 py-8 sm:py-12">
+    <div className="relative grid min-h-dvh place-items-start justify-items-center overflow-hidden bg-canvas px-4 py-8 sm:py-12 md:place-items-center">
       <div className="pointer-events-none absolute -top-40 -left-32 size-[28rem] rounded-full bg-brand-100/60 blur-3xl" aria-hidden />
       <div className="pointer-events-none absolute -right-32 -bottom-40 size-[28rem] rounded-full bg-brand-50 blur-3xl" aria-hidden />
 
-      <div className="relative grid w-full max-w-md animate-fade-up overflow-hidden rounded-3xl border border-line bg-white shadow-soft md:max-w-4xl md:grid-cols-[1fr_1.05fr]">
+      <div className="relative grid w-full max-w-md animate-fade-up overflow-hidden rounded-3xl border border-line bg-white shadow-soft md:min-h-[36rem] md:max-w-4xl md:grid-cols-[1fr_1.05fr]">
         {/* Brand panel (wide screens) */}
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-brand-700 p-10 text-white md:flex">
           <div className="pointer-events-none absolute -right-16 -bottom-16 size-64 rounded-full border-[28px] border-white/5" aria-hidden />

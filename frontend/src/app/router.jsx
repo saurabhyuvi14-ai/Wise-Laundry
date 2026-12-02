@@ -18,6 +18,10 @@ const page = (load) => {
   )
 }
 
+// Log in and Sign up are one page with two tabs: sharing the element means switching
+// tabs never reloads the page or flashes a loading skeleton.
+const authTabs = page(() => import('../pages/LoginPage'))
+
 const routes = [
   {
     element: <PublicLayout />,
@@ -29,8 +33,8 @@ const routes = [
   {
     element: <AuthLayout />,
     children: [
-      { path: '/login', element: page(() => import('../pages/LoginPage')) },
-      { path: '/register', element: page(() => import('../pages/RegisterPage')) },
+      { path: '/login', element: authTabs },
+      { path: '/register', element: authTabs },
       { path: '/team-login', element: page(() => import('../pages/TeamLoginPage')) },
       { path: '/forgot-password', element: page(() => import('../pages/ForgotPasswordPage')) },
       { path: '/reset-password', element: page(() => import('../pages/ResetPasswordPage')) },

@@ -36,19 +36,22 @@ export function AuthTabs({ tab }) {
         {tabLink('/register', 'Sign up', tab === 'signup')}
       </div>
 
-      {tab === 'login' ? (
-        <GoogleSignIn key="login" mode="signin">
-          <EmailLoginForm />
-        </GoogleSignIn>
-      ) : (
-        <GoogleSignIn key="signup" mode="signup">
-          <Button variant="secondary" size="lg" className="w-full" onClick={() => setSignupOpen(true)}>
-            <Mail className="size-4" aria-hidden /> Sign up with email
-          </Button>
-          <p className="text-center text-xs text-navy-500">We’ll verify your email with a code, then you set a password.</p>
-          <SignupDialog open={signupOpen} onClose={() => setSignupOpen(false)} />
-        </GoogleSignIn>
-      )}
+      {/* Both tabs keep the same height, so switching never makes the card jump. */}
+      <div role="tabpanel" className="min-h-[21rem]">
+        {tab === 'login' ? (
+          <GoogleSignIn mode="signin">
+            <EmailLoginForm />
+          </GoogleSignIn>
+        ) : (
+          <GoogleSignIn mode="signup">
+            <Button variant="secondary" size="lg" className="w-full" onClick={() => setSignupOpen(true)}>
+              <Mail className="size-4" aria-hidden /> Sign up with email
+            </Button>
+            <p className="text-center text-xs text-navy-500">We’ll verify your email with a code, then you set a password.</p>
+            <SignupDialog open={signupOpen} onClose={() => setSignupOpen(false)} />
+          </GoogleSignIn>
+        )}
+      </div>
 
       <p className="mt-6 text-center text-sm text-navy-500">
         {tab === 'login' ? (
