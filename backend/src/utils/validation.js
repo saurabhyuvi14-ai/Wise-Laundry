@@ -11,6 +11,8 @@ export const registerSchema = z
     email: z.string().trim().email('Enter a valid email address').toLowerCase(),
     phone: z.string().trim().regex(phoneRegex, 'Enter a valid 10-digit mobile number'),
     password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    // The emailed sign-up code (required outside tests).
+    code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.').optional(),
     role: z.undefined({ invalid_type_error: 'Role assignment is not allowed at registration' }),
   })
   .transform((data) => ({
@@ -172,6 +174,13 @@ export const resetPasswordSchema = z.object({
 
 export const requestEmailCodeSchema = z.object({
   email: z.string().trim().email('Enter a valid email address').toLowerCase(),
+  // 'signup' refuses an email that already has an account.
+  purpose: z.enum(['login', 'signup']).default('login'),
+})
+
+export const checkSignupCodeSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').toLowerCase(),
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.'),
 })
 
 export const verifyEmailCodeSchema = z.object({

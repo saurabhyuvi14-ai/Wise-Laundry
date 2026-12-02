@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { cn } from '../../../utils/cn'
 import { safeRedirect, homeFor } from '../../../utils/bookingValidation'
 import { AreaCheck } from './AreaCheck'
-import { ProfileStep } from './EmailCodeLoginForm'
+import { ProfileStep } from './ProfileStep'
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client'

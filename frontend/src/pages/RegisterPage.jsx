@@ -1,7 +1,6 @@
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { AuthTabs } from '../features/auth/components/AuthTabs'
 
-/** There is no separate sign-up: Google or an email code creates the account on first login. */
+/** Customer sign-up: the Sign up tab (Google, or email with a code and a password). */
 export default function RegisterPage() {
-  const [params] = useSearchParams()
-  return <Navigate to={`/login${params.toString() ? `?${params}` : ''}`} replace />
+  return <AuthTabs tab="signup" />
 }

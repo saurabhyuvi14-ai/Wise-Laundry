@@ -12,10 +12,11 @@ function currentPosition() {
 }
 
 /**
- * Sign-up pop-up: Wise Laundry only serves a small area, and the server decides.
+ * Wise Laundry only serves a small area, and the server decides.
  * Inside the area we move straight on with no message; outside it we say so in one line.
+ * `compact` is the one-row version used inside the sign-up pop-up.
  */
-export function AreaCheck({ open = true, onPass, onClose }) {
+export function AreaCheckBody({ onPass, compact = false }) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -39,17 +40,36 @@ export function AreaCheck({ open = true, onPass, onClose }) {
     setChecking(false)
   }
 
+  if (compact) {
+    return (
+      <div className="space-y-2">
+        <Button type="button" variant="secondary" className="w-full" loading={checking} onClick={check}>
+          {!checking && <LocateFixed className="size-4" aria-hidden />}
+          {checking ? 'Checking…' : 'Check my area'}
+        </Button>
+        {message ? <p role="alert" className="text-sm font-medium text-red-600">{message}</p> : <p className="text-xs text-navy-500">We use your location once to check that we serve your area.</p>}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-4 text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700"><MapPin className="size-7" aria-hidden /></span>
+      <p className="text-sm text-navy-500">We need it to check that we serve your area.</p>
+      {message && <p role="alert" className="w-full rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{message}</p>}
+      <Button size="lg" className="w-full" loading={checking} onClick={check}>
+        {!checking && <LocateFixed className="size-4" aria-hidden />}
+        {checking ? 'Checking…' : 'Use my current location'}
+      </Button>
+    </div>
+  )
+}
+
+/** Sign-up pop-up asking for the location (used by Google sign-up). */
+export function AreaCheck({ open = true, onPass, onClose }) {
   return (
     <Modal open={open} onClose={onClose ?? (() => {})} title="Use your location">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span className="grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700"><MapPin className="size-7" aria-hidden /></span>
-        <p className="text-sm text-navy-500">We need it to check that we serve your area.</p>
-        {message && <p role="alert" className="w-full rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700">{message}</p>}
-        <Button size="lg" className="w-full" loading={checking} onClick={check}>
-          {!checking && <LocateFixed className="size-4" aria-hidden />}
-          {checking ? 'Checking…' : 'Use my current location'}
-        </Button>
-      </div>
+      <AreaCheckBody onPass={onPass} />
     </Modal>
   )
 }
