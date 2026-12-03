@@ -6,9 +6,11 @@ import { ProfileForm } from '../features/profile/components/ProfileForm'
 import { AddressManager } from '../features/addresses/components/AddressForm'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Button } from '../components/ui/Button'
+import { useConfirmLogout } from '../features/auth/components/ConfirmLogout'
 
 export default function ProfilePage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const { askLogout, logoutDialog } = useConfirmLogout()
   const { hash } = useLocation()
 
   useEffect(() => {
@@ -26,7 +28,8 @@ export default function ProfilePage() {
           <Button variant="secondary" to="/customer/help">
             <LifeBuoy className="size-4" /> Help &amp; support
           </Button>
-          <Button variant="secondary" onClick={logout} className="text-red-600">
+          {logoutDialog}
+          <Button variant="secondary" onClick={askLogout} className="text-red-600">
             <LogOut className="size-4" /> Log out
           </Button>
         </div>

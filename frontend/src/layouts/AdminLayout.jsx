@@ -7,6 +7,7 @@ import { useAuth } from '../features/auth/hooks/useAuth'
 import { api, useApi } from '../services/api-client'
 import { homeFor } from '../utils/bookingValidation'
 import { cn } from '../utils/cn'
+import { useConfirmLogout } from '../features/auth/components/ConfirmLogout'
 
 const NAV = [
   { to: '/admin', label: 'Overview', icon: Gauge, end: true },
@@ -22,7 +23,8 @@ const NAV = [
 ]
 
 function SideNav({ alertCount, onNavigate }) {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const { askLogout, logoutDialog } = useConfirmLogout()
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-3 text-brand-700"><LogoMark className="size-8" /><span className="font-extrabold text-navy-900">Wise Laundry</span></div>
@@ -38,7 +40,8 @@ function SideNav({ alertCount, onNavigate }) {
       <div className="mt-auto flex items-center gap-2 rounded-xl border border-line p-2">
         <span className="grid size-8 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white">{user?.fullName?.[0]}</span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{user?.fullName}</span>
-        <button onClick={logout} aria-label="Log out" className="rounded-lg p-1.5 text-navy-500 hover:text-red-600"><LogOut className="size-4" /></button>
+        <button onClick={askLogout} aria-label="Log out" className="rounded-lg p-1.5 text-navy-500 hover:text-red-600"><LogOut className="size-4" /></button>
+        {logoutDialog}
       </div>
     </div>
   )

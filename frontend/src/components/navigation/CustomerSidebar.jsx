@@ -4,6 +4,7 @@ import { Logo } from './Navbar'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { cn } from '../../utils/cn'
 import { NotificationBell } from '../../features/notifications/components/NotificationBell'
+import { useConfirmLogout } from '../../features/auth/components/ConfirmLogout'
 
 // Main menu (team decision): Dashboard · My Orders · [+ Book] · Tracking · Profile
 export const customerNav = [
@@ -34,7 +35,8 @@ export const navFor = () => customerNav
  * phone menu close itself when an item is tapped.
  */
 export function SidebarMenu({ onNavigate, className }) {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const { askLogout, logoutDialog } = useConfirmLogout(onNavigate)
   const { pathname } = useLocation()
   const current = activeNavItem(pathname)
   const isRider = user?.role === 'RIDER'
@@ -90,9 +92,10 @@ export function SidebarMenu({ onNavigate, className }) {
             <span className="block truncate text-xs text-navy-500">{user?.email}</span>
           </span>
         </span>
-        <button onClick={() => { onNavigate?.(); logout() }} className="rounded-lg p-1.5 text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
+        <button onClick={askLogout} className="rounded-lg p-1.5 text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
           <LogOut className="size-4" />
         </button>
+        {logoutDialog}
       </div>
     </div>
   )

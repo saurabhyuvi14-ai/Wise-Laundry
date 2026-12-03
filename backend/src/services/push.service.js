@@ -4,11 +4,29 @@ import { logger } from '../config/logger.js'
 import { ApiError } from '../utils/errors.js'
 import { PushSubscription } from '../models/PushSubscription.js'
 
+// Keys pasted into a hosting dashboard sometimes keep quotes or spaces around them.
+const clean = (v) => String(v || '').trim().replace(/^['"]|['"]$/g, '').trim()
+
 let ready = false
+let broken = false
 export function pushEnabled() {
   if (ready) return true
-  if (!config?.VAPID_PUBLIC_KEY || !config?.VAPID_PRIVATE_KEY) return false
-  webpush.setVapidDetails(config.VAPID_SUBJECT, config.VAPID_PUBLIC_KEY, config.VAPID_PRIVATE_KEY)
+  if (broken) return false
+  const pub = clean(config?.VAPID_PUBLIC_KEY)
+  const priv = clean(config?.VAPID_PRIVATE_KEY)
+  if (!pub || !priv) return false
+  try {
+    // The browser needs a 65-byte P-256 public key; anything else can never subscribe.
+    if (Buffer.from(pub, 'base64url').length !== 65) throw new Error('VAPID_PUBLIC_KEY is not a valid key')
+    const subject = clean(config.VAPID_SUBJECT) || 'mailto:support@wiselaundry.app'
+    webpush.setVapidDetails(/^(mailto:|https:)/.test(subject) ? subject : `mailto:${subject}`, pub, priv)
+  } catch (err) {
+    // Bad keys turn push off (the app hides the option) instead of breaking the page.
+    broken = true
+    logger.error({ err: err.message }, 'Web push is off: check VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY')
+    return false
+  }
+  config.VAPID_PUBLIC_KEY = pub
   ready = true
   return true
 }

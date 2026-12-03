@@ -28,17 +28,53 @@ export async function pushState() {
   }
 }
 
+/** Is push set up on the server? (No key = the option is hidden, never an error.) */
+export async function pushAvailable() {
+  try {
+    const { data } = await api.pushKey()
+    return Boolean(data?.publicKey)
+  } catch {
+    return false
+  }
+}
+
+// The browser's own notification service refused (e.g. "push service error"): shown as
+// a calm note, never the raw browser text.
+export class PushUnavailableError extends Error {
+  constructor() {
+    super('This browser can’t turn on notifications right now. You’ll still see every update here in the app.')
+    this.name = 'PushUnavailableError'
+  }
+}
+
+async function subscribe(reg, key) {
+  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
+}
+
 /** Ask permission, subscribe, and tell the backend. Throws a friendly message on failure. */
 export async function enablePush() {
-  if (!pushSupported()) throw new Error('This device does not support notifications.')
+  if (!pushSupported()) throw new PushUnavailableError()
   const { data } = await api.pushKey()
-  if (!data.publicKey) throw new Error('Notifications are not set up yet. Please try again later.')
+  if (!data?.publicKey) throw new PushUnavailableError()
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Allow notifications in your browser to turn these on.')
   const reg = await registration()
-  const sub =
-    (await reg.pushManager.getSubscription()) ||
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(data.publicKey) }))
+  await navigator.serviceWorker.ready
+  let sub = await reg.pushManager.getSubscription()
+  if (!sub) {
+    try {
+      sub = await subscribe(reg, data.publicKey)
+    } catch {
+      // An old subscription made with another key, or a hiccup: clear it and try once more.
+      try {
+        const old = await reg.pushManager.getSubscription()
+        if (old) await old.unsubscribe()
+        sub = await subscribe(reg, data.publicKey)
+      } catch {
+        throw new PushUnavailableError()
+      }
+    }
+  }
   await api.pushSubscribe(sub.toJSON())
 }
 
