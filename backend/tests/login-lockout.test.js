@@ -63,14 +63,16 @@ describe('Login brute-force lockout', () => {
 
     await login(email, 'Wrong0000!')
     await login(email, 'Wrong0000!')
-    const before2 = await LoginAttempt.findOne({ email })
+    // The counter is stored per email AND caller IP, as "email::ip".
+    const thisEmail = { email: { $regex: `^${email.replaceAll('.', '\\.')}::` } }
+    const before2 = await LoginAttempt.findOne(thisEmail)
     assert.equal(before2.fails, 2)
 
     const ok = await login(email, 'Correct123!')
     assert.equal(ok.status, 200)
 
     // Cleared on success, so the next window starts fresh.
-    const after = await LoginAttempt.findOne({ email })
+    const after = await LoginAttempt.findOne(thisEmail)
     assert.equal(after, null)
   })
 })
