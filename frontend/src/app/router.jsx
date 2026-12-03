@@ -8,9 +8,11 @@ import { LaundryLayout } from '../layouts/LaundryLayout'
 import { AdminLayout } from '../layouts/AdminLayout'
 import { TeamHomeRedirect } from '../layouts/TeamHomeRedirect'
 import { PageSkeleton } from '../components/ui/Spinner'
+import { RouteError } from '../components/navigation/RouteError'
+import { withStaleReload } from '../utils/staleBuild'
 
 const page = (load) => {
-  const Page = lazy(load)
+  const Page = lazy(withStaleReload(load))
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Page />
@@ -22,7 +24,7 @@ const page = (load) => {
 // tabs never reloads the page or flashes a loading skeleton.
 const authTabs = page(() => import('../pages/LoginPage'))
 
-const routes = [
+const pages = [
   {
     element: <PublicLayout />,
     children: [
@@ -105,6 +107,9 @@ const routes = [
   { path: '/staff/*', element: <TeamHomeRedirect /> },
   { path: '*', element: page(() => import('../pages/NotFoundPage')) },
 ]
+
+// One error screen for every route, instead of React Router's developer page.
+const routes = [{ errorElement: <RouteError />, children: pages }]
 
 // Hash routing only for static previews where the host can't rewrite to index.html.
 export const router = import.meta.env.VITE_HASH_ROUTER === 'true' ? createHashRouter(routes) : createBrowserRouter(routes)
