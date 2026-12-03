@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # Don't save the built-in bot login in git: it would override FORK_TOKEN on the push below (403).
+          persist-credentials: false
 
       - name: Push main to the fork Vercel deploys from
         env:
