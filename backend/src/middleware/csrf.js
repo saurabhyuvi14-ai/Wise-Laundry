@@ -33,7 +33,7 @@ export function csrfProtection(req, res, next) {
 
   if (origin) {
     const isOriginAllowed = allowedOriginsList.some(
-      (allowed) => allowed === origin || allowed === '*' || origin.startsWith(allowed),
+      (allowed) => allowed === origin || allowed === '*',
     )
     if (!isOriginAllowed) {
       return next(ApiError.forbidden(`Cross-Site Request Blocked: Origin '${origin}' is not permitted.`))

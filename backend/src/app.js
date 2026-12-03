@@ -44,7 +44,7 @@ app.use(
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, or same-origin / Vite proxy)
       if (!origin) return callback(null, true)
-      if (allowedOriginsList.some((allowed) => allowed === origin || allowed === '*' || origin.startsWith(allowed))) {
+      if (allowedOriginsList.some((allowed) => allowed === origin || allowed === '*')) {
         return callback(null, true)
       }
       return callback(null, false)
