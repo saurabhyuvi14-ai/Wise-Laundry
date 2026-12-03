@@ -76,3 +76,4 @@ Wise Laundry is a modern doorstep laundry and dry cleaning management platform d
    npm run dev
    ```
    Open `http://localhost:5173` in your browser. Local requests to `/api` are automatically proxied to `http://localhost:4000`.
+   Hello sir 
