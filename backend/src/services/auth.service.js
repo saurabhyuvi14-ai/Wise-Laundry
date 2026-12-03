@@ -17,20 +17,25 @@ const MAX_TRIES = 5 // wrong guesses allowed before the code is burned
 const sixDigitCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
 
 // --- Brute-force lockout for password login ---
-// After too many wrong passwords we lock the account for a short while. The count
+// After too many wrong passwords we lock further attempts for a short while. The count
 // lives in MongoDB so it survives serverless cold starts, unlike an in-memory limiter.
-async function assertNotLockedOut(email) {
-  const key = String(email).toLowerCase().trim()
-  const record = await LoginAttempt.findOne({ email: key })
+// Keyed by email AND the caller's IP: this still stops a brute-forcer hammering one
+// account, but a stranger can no longer lock a victim out of their own account just by
+// spamming wrong passwords — the lock sticks to the attacker's IP, not the victim's.
+function lockKey(email, ip) {
+  return `${String(email).toLowerCase().trim()}::${ip || 'unknown'}`
+}
+
+async function assertNotLockedOut(email, ip) {
+  const record = await LoginAttempt.findOne({ email: lockKey(email, ip) })
   if (record?.lockedUntil && record.lockedUntil > new Date()) {
     const minutes = Math.ceil((record.lockedUntil - Date.now()) / 60000)
     throw ApiError.rateLimited(`Too many wrong attempts. Please try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`)
   }
 }
 
-async function recordFailedLogin(email) {
-  const key = String(email).toLowerCase().trim()
-  const record = await LoginAttempt.findOneAndUpdate({ email: key }, { $inc: { fails: 1 } }, { upsert: true, new: true })
+async function recordFailedLogin(email, ip) {
+  const record = await LoginAttempt.findOneAndUpdate({ email: lockKey(email, ip) }, { $inc: { fails: 1 } }, { upsert: true, new: true })
   if (record.fails >= config.LOGIN_MAX_FAILED_ATTEMPTS) {
     record.lockedUntil = new Date(Date.now() + config.LOGIN_LOCKOUT_MINUTES * 60 * 1000)
     record.fails = 0 // start the next window fresh once the lock lifts
@@ -38,8 +43,8 @@ async function recordFailedLogin(email) {
   }
 }
 
-async function clearFailedLogins(email) {
-  await LoginAttempt.deleteOne({ email: String(email).toLowerCase().trim() })
+async function clearFailedLogins(email, ip) {
+  await LoginAttempt.deleteOne({ email: lockKey(email, ip) })
 }
 
 const ACCOUNT_EXISTS = 'An account with this email already exists. Log in instead.'
@@ -123,11 +128,11 @@ export async function registerUser({ fullName, email, phone, password, code, req
 }
 
 export async function loginUser({ email, password, req }) {
-  await assertNotLockedOut(email)
+  await assertNotLockedOut(email, req?.ip)
 
   const user = await User.findOne({ email })
   if (!user) {
-    await recordFailedLogin(email)
+    await recordFailedLogin(email, req?.ip)
     throw ApiError.badRequest('Invalid email or password.')
   }
 
@@ -137,11 +142,11 @@ export async function loginUser({ email, password, req }) {
 
   const valid = await user.verifyPassword(password)
   if (!valid) {
-    await recordFailedLogin(email)
+    await recordFailedLogin(email, req?.ip)
     throw ApiError.badRequest('Invalid email or password.')
   }
 
-  await clearFailedLogins(email)
+  await clearFailedLogins(email, req?.ip)
   await applyInvite(user)
   const { rawToken } = await Session.createSession(user._id, req)
   return { user, rawToken }

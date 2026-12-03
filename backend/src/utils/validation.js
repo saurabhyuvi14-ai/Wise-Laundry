@@ -4,13 +4,29 @@ import { ApiError } from './errors.js'
 const phoneRegex = /^[6-9]\d{9}$/
 const postalCodeRegex = /^\d{6}$/
 
+// Block the handful of passwords attackers guess first, so an 8-char minimum can't be "password".
+const COMMON_PASSWORDS = new Set([
+  'password', 'password1', 'password123', 'passw0rd', '12345678', '123456789', '1234567890',
+  'qwertyuiop', 'qwerty123', 'abcd1234', 'abc12345', '11111111', '00000000', 'iloveyou',
+  'admin123', 'welcome1', 'letmein1', 'changeme', 'football', 'baseball', 'trustno1',
+  'sunshine', 'princess', 'whatever', 'starwars', 'mypassword', 'wiselaundry',
+])
+const isStrongPassword = (p) => {
+  const v = String(p).toLowerCase()
+  if (COMMON_PASSWORDS.has(v)) return false              // a known-common password
+  if (/^(.)\1+$/.test(p)) return false                   // all one repeated character
+  if (/^(?:0?123456789?0?|9876543210?)$/.test(p)) return false // a simple digit sequence
+  return true
+}
+const PASSWORD_MSG = 'That password is too common — pick a less guessable one.'
+
 export const registerSchema = z
   .object({
     fullName: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
     name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
     email: z.string().trim().email('Enter a valid email address').toLowerCase(),
     phone: z.string().trim().regex(phoneRegex, 'Enter a valid 10-digit mobile number'),
-    password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    password: z.string().min(8, 'Password must be at least 8 characters').max(128).refine(isStrongPassword, PASSWORD_MSG),
     // The emailed sign-up code (required outside tests).
     code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.').optional(),
     role: z.undefined({ invalid_type_error: 'Role assignment is not allowed at registration' }),
@@ -169,7 +185,7 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Reset token is required'),
-  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128).refine(isStrongPassword, PASSWORD_MSG),
 })
 
 export const requestEmailCodeSchema = z.object({
