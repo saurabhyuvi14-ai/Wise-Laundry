@@ -1,0 +1,32 @@
+# Keeps utsavdoye/Wise-Laundry (the fork the backend Vercel project deploys from)
+# identical to this repo's main, so every push or merged PR redeploys the backend.
+# Needs a repo secret FORK_PUSH_TOKEN: a fine-grained token with Contents read/write
+# on utsavdoye/Wise-Laundry only. Never commit directly to the fork; it gets overwritten.
+name: Mirror main to deploy fork
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-fork
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push main to the fork Vercel deploys from
+        env:
+          FORK_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
+        run: |
+          if [ -z "$FORK_TOKEN" ]; then
+            echo "::error::FORK_PUSH_TOKEN secret is missing. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          git push --force "https://x-access-token:${FORK_TOKEN}@github.com/utsavdoye/Wise-Laundry.git" HEAD:main
