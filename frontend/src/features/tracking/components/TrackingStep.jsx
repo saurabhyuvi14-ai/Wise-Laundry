@@ -30,11 +30,11 @@ export function TrackingStep({ status, label, state, changedAt, isLast, index = 
       >
         {state === 'done' ? <Check className="size-4 animate-pop sm:size-5" strokeWidth={3} style={{ animationDelay: `${index * 120}ms` }} /> : Icon && <Icon className="size-4 sm:size-5" />}
       </span>
-      <p className={cn('mt-2 w-full text-[10px] leading-tight font-semibold tracking-tight [overflow-wrap:normal] min-[360px]:text-[11px] sm:text-sm sm:tracking-normal', state === 'upcoming' && 'text-navy-400')}>
+      <p className={cn('mt-2 w-full text-[10px] leading-tight font-semibold tracking-tighter [overflow-wrap:normal] sm:text-sm sm:tracking-normal', state === 'upcoming' && 'text-navy-400')}>
         {STATUS[status]?.tiny ? (
           <>
-            <span className="min-[360px]:hidden">{STATUS[status].tiny}</span>
-            <span className="hidden min-[360px]:inline">{label}</span>
+            <span className="sm:hidden">{STATUS[status].tiny}</span>
+            <span className="hidden sm:inline">{label}</span>
           </>
         ) : label}
       </p>
