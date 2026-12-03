@@ -5,13 +5,15 @@ import { PageSkeleton } from '../components/ui/Spinner'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { homeFor } from '../utils/bookingValidation'
 import { cn } from '../utils/cn'
+import { useConfirmLogout } from '../features/auth/components/ConfirmLogout'
 
 /**
  * Phone-first shell for the team portals (delivery partner, laundry): a slim top bar and a
  * bottom tab bar. UI guard only; the server checks every request's role.
  */
 export function TeamShell({ roles, tabs, title, badge, action }) {
-  const { user, status, logout, loggedOut } = useAuth()
+  const { user, status, loggedOut } = useAuth()
+  const { askLogout, logoutDialog } = useConfirmLogout()
   const location = useLocation()
 
   if (status === 'loading') return <div className="mx-auto max-w-lg p-4"><PageSkeleton /></div>
@@ -29,9 +31,10 @@ export function TeamShell({ roles, tabs, title, badge, action }) {
           <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold">{typeof title === 'function' ? title(user) : title}</p>
           {badge}
           {action}
-          <button onClick={logout} className="grid size-9 place-items-center rounded-full text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
+          <button onClick={askLogout} className="grid size-9 place-items-center rounded-full text-navy-500 hover:bg-canvas hover:text-red-600" aria-label="Log out">
             <LogOut className="size-[18px]" aria-hidden />
           </button>
+          {logoutDialog}
         </div>
       </header>
 

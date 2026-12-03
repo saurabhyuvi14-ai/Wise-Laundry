@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ShoppingBag, ScanLine, CheckCircle2, Keyboard } from 'lucide-react'
+import { ScanLine, CheckCircle2, CameraOff } from 'lucide-react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
-import { Input } from '../../../components/ui/Input'
 import { Skeleton } from '../../../components/ui/Spinner'
 import { api } from '../../../services/api-client'
 
@@ -46,16 +45,19 @@ export function CameraScanner({ onResult, onUnavailable }) {
   )
 }
 
-/** Pop-up to scan the bag, with typing the code as a fallback. `onCheck` asks the server about the code. */
-export function BagScanner({ open, onClose, onScanned, onCheck = api.checkBag, title = 'Scan your bag', description = 'Scan the QR sticker on your Wise Laundry bag to book with it.' }) {
-  const [manual, setManual] = useState(false)
-  const [code, setCode] = useState('')
+/**
+ * Pop-up to scan the bag's QR with the camera. Customers can only scan: there is no
+ * typing the code. If the camera is blocked we explain how to allow it and offer a retry.
+ * `onCheck` asks the server about the scanned code.
+ */
+export function BagScanner({ open, onClose, onScanned, onCheck = api.checkBag, title = 'Scan your bag', description = 'Point your camera at the QR sticker on your Wise Laundry bag.' }) {
+  const [blocked, setBlocked] = useState(false)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (open) { setError(''); setCode(''); setChecking(false) }
+    if (open) { setError(''); setChecking(false); setBlocked(false) }
   }, [open])
 
   async function check(raw) {
@@ -72,23 +74,23 @@ export function BagScanner({ open, onClose, onScanned, onCheck = api.checkBag, t
   }
 
   const [onResult] = useState(() => (text) => check(text))
-  const [onUnavailable] = useState(() => () => setManual(true))
+  const [onUnavailable] = useState(() => () => setBlocked(true))
 
   return (
     <Modal open={open} onClose={onClose} title={title} description={description}>
       <div className="space-y-4">
         {error && <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>}
-        {open && !manual && !checking && <CameraScanner key={attempt} onResult={onResult} onUnavailable={onUnavailable} />}
+        {open && !blocked && !checking && <CameraScanner key={attempt} onResult={onResult} onUnavailable={onUnavailable} />}
         {checking && <Skeleton className="aspect-square w-full rounded-xl" />}
-        {manual ? (
-          <form onSubmit={(e) => { e.preventDefault(); check(code) }} className="space-y-3">
-            <Input label="Bag code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="WL-B-0142" hint="Printed under the QR on your bag." autoFocus />
-            <Button type="submit" className="w-full" loading={checking}>Check bag</Button>
-          </form>
-        ) : (
-          <button type="button" onClick={() => setManual(true)} className="mx-auto flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
-            <Keyboard className="size-4" aria-hidden /> Type the code instead
-          </button>
+        {blocked && (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-canvas p-5 text-center">
+            <span className="grid size-12 place-items-center rounded-full bg-brand-50 text-brand-700"><CameraOff className="size-6" aria-hidden /></span>
+            <p className="text-sm font-semibold">We need your camera to scan the bag</p>
+            <p className="text-sm text-navy-500">Allow camera access for this site in your browser settings, then try again.</p>
+            <Button variant="secondary" onClick={() => { setBlocked(false); setAttempt((n) => n + 1) }}>
+              <ScanLine className="size-4" aria-hidden /> Try again
+            </Button>
+          </div>
         )}
       </div>
     </Modal>
